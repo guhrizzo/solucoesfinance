@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { chosenPlan } from "@/lib/knownVisitor";
 import { whatsappHref } from "./useMidasSession";
 
 export function WhatsAppButton({ compact = false }: { compact?: boolean }) {
@@ -22,12 +23,14 @@ export function WhatsAppButton({ compact = false }: { compact?: boolean }) {
 
 export function CtaCard({ sessionId }: { sessionId: string }) {
   const t = useTranslations("midas");
+  // Plano clicado na landing antes da demo (o card só monta no cliente).
+  const plano = chosenPlan();
   return (
     <div className="midas-cta">
       {/* trial=cartao: o teste de 7 dias só começa depois que o Asaas valida o cartão. */}
       <Link
         className="midas-cta__btn"
-        href={{ pathname: "/register", query: { lead: sessionId, trial: "cartao" } }}
+        href={{ pathname: "/register", query: { lead: sessionId, trial: "cartao", ...(plano ? { plano } : {}) } }}
       >
         {t("cta.button")}
         <ArrowRight size={17} aria-hidden="true" />

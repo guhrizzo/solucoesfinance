@@ -486,6 +486,9 @@ function MidasDemoInner() {
               </Button>
             )}
           </div>
+          <p className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+            <Link href="/login" className="font-semibold underline underline-offset-4" style={{ color: "var(--brand)" }}>{t("common.haveAccount")}</Link>
+          </p>
         </main>
       ) : (
         <>

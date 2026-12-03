@@ -1,5 +1,6 @@
 "use client";
 
+import { EntryLink } from "@/app/components/EntryLink";
 import { useState, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -327,6 +328,7 @@ export default function FinanceHome() {
 
         .btn-primary {
           background: linear-gradient(135deg, #1565c0, #0d47a1);
+          color: #fff;
           transition: all 0.2s ease;
         }
         .btn-primary:hover {
@@ -382,16 +384,16 @@ export default function FinanceHome() {
           <div className="hidden md:flex items-center gap-3">
             <LocaleSwitcher className="text-white mr-1" />
             <ThemeToggle className="text-white/80 hover:text-white h-9 w-9 border border-white/20 hover:border-white/40" />
-            <Link href="/login">
+            <EntryLink href="/login">
               <button className="btn-outline text-white text-sm px-5 py-2 cursor-pointer rounded-full font-medium">
                 {t("nav.login")}
               </button>
-            </Link>
-            <Link href="/register">
+            </EntryLink>
+            <EntryLink href="/register">
               <button className="btn-primary text-white text-sm px-5 py-2.5 rounded-full font-semibold cursor-pointer">
                 {t("nav.tryFree")}
               </button>
-            </Link>
+            </EntryLink>
           </div>
 
           <button
@@ -415,12 +417,12 @@ export default function FinanceHome() {
               <ThemeToggle className="text-white/80 hover:text-white h-9 w-9 border border-white/20" />
             </div>
             <div className="flex gap-3 pt-2">
-              <Link href="/login">
+              <EntryLink href="/login">
                 <button className="btn-outline text-white text-sm px-5 py-2 rounded-full font-medium flex-1">{t("nav.login")}</button>
-              </Link>
-              <Link href="/register">
+              </EntryLink>
+              <EntryLink href="/register">
                 <button className="btn-primary text-white text-sm px-5 py-2.5 rounded-full font-semibold flex-1">{t("nav.tryFree")}</button>
-              </Link>
+              </EntryLink>
             </div>
           </div>
         )}
@@ -478,11 +480,11 @@ export default function FinanceHome() {
               </p>
 
               <div className="flex flex-wrap gap-4 fade-in-delay-3">
-                <Link href="/register">
+                <EntryLink href="/register">
                   <button className="btn-primary text-white font-semibold px-7 py-3.5 rounded-xl flex items-center gap-2 cursor-pointer">
                     {t("hero.ctaPrimary")} <ArrowRight size={16} />
                   </button>
-                </Link>
+                </EntryLink>
                 <a
                   href={`https://wa.me/5511926198042?text=${encodeURIComponent(t("hero.ctaSecondaryMessage"))}`}
                   target="_blank"
@@ -791,7 +793,7 @@ export default function FinanceHome() {
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/register?plano=${plan.id}`} className="w-full mt-auto">
+                  <EntryLink href={`/register?plano=${plan.id}`} className="w-full mt-auto">
                     <button
                       className={`w-full py-3 rounded-xl font-semibold text-sm transition-all cursor-pointer ${
                         destaque
@@ -801,7 +803,7 @@ export default function FinanceHome() {
                     >
                       {t("pricing.subscribe", { name: tierLabel })}
                     </button>
-                  </Link>
+                  </EntryLink>
                 </div>
               );
             })}
@@ -900,11 +902,11 @@ export default function FinanceHome() {
             {t("cta.body")}
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/register">
+            <EntryLink href="/register">
               <button className="btn-primary text-white font-semibold px-8 py-4 rounded-xl flex items-center gap-2 cursor-pointer text-base">
                 {t("cta.primary")} <ArrowRight size={17} />
               </button>
-            </Link>
+            </EntryLink>
             <button className="btn-outline text-white font-medium px-8 py-4 rounded-xl cursor-pointer text-base">
               {t("cta.secondary")}
             </button>

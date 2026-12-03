@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { EntryLink } from "@/app/components/EntryLink";
 
 interface SegmentItem {
   title: string;
@@ -137,7 +137,7 @@ export default function SegmentsCarousel() {
               className="seg-reveal seg-card snap-start shrink-0 basis-[85%] sm:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)]"
               style={{ ["--d" as string]: `${140 + n * 110}ms` }}
             >
-              <Link
+              <EntryLink
                 href="/register"
                 aria-label={t("cta", { segment: it.title })}
                 className="group relative block aspect-[393/340] overflow-hidden rounded-3xl"
@@ -199,7 +199,7 @@ export default function SegmentsCarousel() {
                 >
                   <ArrowUpRight size={16} />
                 </span>
-              </Link>
+              </EntryLink>
             </li>
           ))}
         </ul>

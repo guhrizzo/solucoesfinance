@@ -212,6 +212,7 @@ export default function LoginPage() {
         }
         .btn-primary {
           background: linear-gradient(135deg, #1565c0, #0d47a1);
+          color: #fff;
           transition: all 0.2s ease;
         }
         .btn-primary:hover:not(:disabled) {
