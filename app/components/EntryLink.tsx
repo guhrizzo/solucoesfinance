@@ -2,13 +2,11 @@
 
 import { useSyncExternalStore, type ComponentProps } from "react";
 import { Link } from "@/i18n/navigation";
-import { hasSignedIn, rememberPlan } from "@/lib/knownVisitor";
+import { isSignedIn, rememberPlan, subscribeSignedIn } from "@/lib/knownVisitor";
 
-const subscribe = () => () => {};
-
-/** Link de entrada da landing: quem nunca entrou neste navegador vai para /demo. */
+/** Link de entrada da landing: quem está deslogado vai para /demo. */
 export function EntryLink({ href, ...props }: ComponentProps<typeof Link> & { href: "/login" | "/register" | `/register?${string}` }) {
-  // No servidor assume visitante novo (o HTML já sai apontando para a demo).
-  const known = useSyncExternalStore(subscribe, hasSignedIn, () => false);
-  return <Link {...props} href={known ? href : "/demo"} onClick={() => rememberPlan(href)} />;
+  // No servidor assume deslogado (o HTML já sai apontando para a demo).
+  const signedIn = useSyncExternalStore(subscribeSignedIn, isSignedIn, () => false);
+  return <Link {...props} href={signedIn ? href : "/demo"} onClick={() => rememberPlan(href)} />;
 }

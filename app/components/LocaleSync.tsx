@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/navigation";
-import { markSignedIn } from "@/lib/knownVisitor";
+import { setSignedIn } from "@/lib/knownVisitor";
 import { routing, LOCALE_COOKIE, type AppLocale } from "@/i18n/routing";
 
 // Sincroniza Firestore → cookie no bootstrap de autenticação: se o doc do
@@ -34,8 +34,9 @@ export function LocaleSync() {
         if (cancelled) return;
 
         unsub = onAuthStateChanged(auth, async (u) => {
-          if (!u || cancelled) return;
-          if (!u.isAnonymous) markSignedIn();
+          if (cancelled) return;
+          setSignedIn(!!u && !u.isAnonymous);
+          if (!u) return;
           try {
             const { doc, getDoc } = await import("firebase/firestore");
             const snap = await getDoc(doc(db, "users", u.uid, "profile", "settings"));

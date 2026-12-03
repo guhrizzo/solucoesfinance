@@ -1,21 +1,34 @@
-// Marca "este navegador já entrou numa conta". Visitante sem a marca é
-// mandado para a demo da Midas pelos botões Entrar / Testar grátis da landing.
-const KEY = "nexusfi:has-signed-in";
+// Espelha "há uma conta logada agora" (gravado pelo LocaleSync). Quem está
+// deslogado é mandado para a demo da Midas pelos botões da landing.
+const KEY = "nexusfi:signed-in";
+const EVENT = "nexusfi:signed-in-change";
 
-export function markSignedIn(): void {
+export function setSignedIn(signedIn: boolean): void {
   try {
-    window.localStorage.setItem(KEY, "1");
+    if (signedIn) window.localStorage.setItem(KEY, "1");
+    else window.localStorage.removeItem(KEY);
+    window.dispatchEvent(new Event(EVENT));
   } catch {
-    /* storage bloqueado — segue sem marcar */
+    /* storage bloqueado — trata como deslogado */
   }
 }
 
-export function hasSignedIn(): boolean {
+export function isSignedIn(): boolean {
   try {
     return window.localStorage.getItem(KEY) === "1";
   } catch {
     return false;
   }
+}
+
+/** Avisa quando o estado muda, nesta aba ou em outra. */
+export function subscribeSignedIn(onChange: () => void): () => void {
+  window.addEventListener(EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 
 // Plano escolhido na landing, levado através da demo até o cadastro (só nesta aba).
