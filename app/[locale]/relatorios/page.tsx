@@ -11,10 +11,11 @@ import Navbar from "@/app/components/Navbar";
 import AccessDenied from "@/app/components/AccessDenied";
 import { PageLoader, Badge, Sensitive } from "@/app/components/ui";
 import { usePeriod } from "@/app/hooks/usePeriod";
-import { CASHFLOW_CATEGORIES, CUSTOM_CATEGORY, isCustomCategory, categoryLabel, isSameOwnerTransfer, isInvestmentMovement, isFinancingMovement } from "@/lib/cashflowCategories";
+import { CASHFLOW_CATEGORIES, CUSTOM_CATEGORY, isCustomCategory, categoryLabel, isSameOwnerTransfer, isInvestmentMovement } from "@/lib/cashflowCategories";
 import { formatMoney } from "@/lib/format";
 import type { ReportData } from "@/lib/reportPdf";
-import { DreSummary } from "./DreSummary";
+import { calculateDre, filterReportTransactions } from "@/lib/dreReport";
+import { DreTable } from "./DreTable";
 import { VendasReport } from "./VendasReport";
 import { RetornoPorPessoa } from "../rh/_components/RetornoPorPessoa";
 
@@ -100,56 +101,6 @@ function CategoryCell({ tx, busy, onSave }: { tx: Tx; busy: boolean; onSave: (va
   );
 }
 
-// Linha componente da DRE (Receita Bruta, Deduções, CMV, Despesas). Clicável
-// quando tem categorias; expande o detalhamento `categoria → valor`.
-function DreLine({ label, prefix, amount, cats, open, onToggle, hideValues, variant }: {
-  label: string;
-  prefix: string;
-  amount: number;
-  cats: { name: string; total: number }[];
-  open: boolean;
-  onToggle: () => void;
-  hideValues: boolean;
-  variant: "receita" | "deducao";
-}) {
-  const locale = useLocale();
-  const tCat = useTranslations("categories");
-  const canExpand = cats.length > 0;
-  const money = (n: number) => <Sensitive hidden={hideValues}>{toBRL(n, locale)}</Sensitive>;
-  const isReceita = variant === "receita";
-  return (
-    <div style={{ borderTop: "1px solid var(--db-border)" }}>
-      <button
-        type="button"
-        onClick={canExpand ? onToggle : undefined}
-        aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left ${canExpand ? "cursor-pointer" : "cursor-default"}`}
-        style={{ background: open ? "var(--db-bg-alt)" : "transparent" }}
-      >
-        <span className={`flex items-center gap-2 ${isReceita ? "text-sm font-bold" : "text-sm"}`} style={{ color: isReceita ? "var(--db-text)" : "var(--db-text-2)" }}>
-          {canExpand
-            ? <ChevronDown size={14} className="transition-transform shrink-0" style={{ transform: open ? "rotate(180deg)" : "none", color: "var(--db-text-3)" }} />
-            : <span className="w-3.5 shrink-0" />}
-          {isReceita ? label : `${prefix} ${label}`}
-        </span>
-        <span className={`font-mono shrink-0 text-sm ${isReceita ? "font-bold" : ""}`} style={{ color: isReceita ? "var(--success)" : "var(--danger)" }}>
-          {isReceita ? "" : "−"}{money(amount)}
-        </span>
-      </button>
-      {open && canExpand && (
-        <div className="pb-2" style={{ background: "var(--db-bg-alt)" }}>
-          {cats.map((c) => (
-            <div key={c.name} className="flex items-center justify-between gap-3 pl-11 pr-4 sm:pr-5 py-1.5 text-xs">
-              <span style={{ color: "var(--db-text-3)" }}>{categoryLabel(c.name, tCat)}</span>
-              <span className="font-mono" style={{ color: "var(--db-text-2)" }}>{money(c.total)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function RelatoriosPage() {
   const t = useTranslations("relatorios");
   const tCat = useTranslations("categories");
@@ -188,7 +139,7 @@ export default function RelatoriosPage() {
   const [txs, setTxs] = useState<Tx[]>([]);
   const [loading, setLoading] = useState(true);
   // Mês âncora — vem do seletor global da Navbar.
-  const { refDate } = usePeriod();
+  const { refDate, setMonth } = usePeriod();
   const [filterPeriod, setFilterPeriod] = useState<"mes" | "ano">("mes");
   const [searchQuery, setSearchQuery] = useState("");
   const [hideValues, setHideValues] = useState(false);
@@ -200,12 +151,6 @@ export default function RelatoriosPage() {
   const [exporting, setExporting] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [lineBusy, setLineBusy] = useState<string | null>(null);
-  const [dreOpen, setDreOpen] = useState<Set<string>>(new Set());
-  const toggleDre = (k: string) => setDreOpen(prev => {
-    const next = new Set(prev);
-    if (next.has(k)) next.delete(k); else next.add(k);
-    return next;
-  });
   const [gastosOpen, setGastosOpen] = useState<Set<string>>(new Set());
   const toggleGastos = (k: string) => setGastosOpen(prev => {
     const next = new Set(prev);
@@ -305,21 +250,10 @@ export default function RelatoriosPage() {
     return () => { cancelled = true; };
   }, [uid]);
 
-  // Filtragem das transações por período
-  const filteredTxs = useMemo(() => {
-    const refYear = refDate.getFullYear();
-    const refMonth = refDate.getMonth();
-    return txs.filter(tx => {
-      if (searchQuery && !tx.description.toLowerCase().includes(searchQuery.toLowerCase()) && !tx.category.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false;
-      }
-      const txDate = new Date(tx.date + "T12:00:00");
-      if (filterPeriod === "mes") {
-        return txDate.getMonth() === refMonth && txDate.getFullYear() === refYear;
-      }
-      return txDate.getFullYear() === refYear; // "ano"
-    });
-  }, [txs, filterPeriod, searchQuery, refDate]);
+  const filteredTxs = useMemo(
+    () => filterReportTransactions(txs, refDate, filterPeriod, searchQuery),
+    [txs, refDate, filterPeriod, searchQuery],
+  );
 
   // Cálculos financeiros com base no filtro
   const metrics = useMemo(() => {
@@ -339,55 +273,7 @@ export default function RelatoriosPage() {
     return { entradas, saidas, saldo, taxaConciliacao, total: filteredTxs.length };
   }, [filteredTxs]);
 
-  // Cálculos do DRE
-  const dreData = useMemo(() => {
-    const bucket = { receita: new Map<string, number>(), impostos: new Map<string, number>(), cmv: new Map<string, number>(), despesas: new Map<string, number>() };
-    const add = (m: Map<string, number>, name: string, v: number) => m.set(name, (m.get(name) ?? 0) + v);
-
-    filteredTxs.forEach(tx => {
-      // Transferência entre contas do mesmo titular não é resultado — fica fora do DRE.
-      if (isSameOwnerTransfer(tx.category)) return;
-      // Aplicação / resgate / investimento é dinheiro do titular mudando de
-      // lugar, não resultado — também fica fora do DRE.
-      if (isInvestmentMovement(tx.category, tx.description)) return;
-      // Dívida, capital dos sócios e venda de imobilizado não são resultado
-      // operacional — fora do DRE.
-      if (isFinancingMovement(tx.category, tx.description)) return;
-      const catLower = tx.category.toLowerCase();
-      const name = tx.category || noCategory;
-      if (tx.type === "entrada") {
-        add(bucket.receita, name, tx.amount);
-      } else if (catLower.includes("imposto") || catLower.includes("taxa") || catLower.includes("tributo")) {
-        add(bucket.impostos, name, tx.amount);
-      } else if (catLower.includes("fornecedor") || catLower.includes("produto") || catLower.includes("mercadoria") || catLower.includes("compra")) {
-        add(bucket.cmv, name, tx.amount);
-      } else {
-        add(bucket.despesas, name, tx.amount);
-      }
-    });
-
-    const toRows = (m: Map<string, number>) => [...m.entries()].map(([name, total]) => ({ name, total })).sort((a, b) => b.total - a.total);
-    const sum = (m: Map<string, number>) => [...m.values()].reduce((s, v) => s + v, 0);
-
-    const receita = sum(bucket.receita);
-    const impostos = sum(bucket.impostos);
-    const cmv = sum(bucket.cmv);
-    const despesas = sum(bucket.despesas);
-    // Impostos ficam por último, depois do LAIR (Lucro Antes do Imposto de
-    // Renda) — assim dá pra analisar o resultado operacional sem os tributos.
-    const lucroBruto = receita - cmv;
-    const lair = lucroBruto - despesas;
-    const lucroLiquido = lair - impostos;
-    const margemLiquida = receita > 0 ? (lucroLiquido / receita) * 100 : 0;
-
-    return {
-      receita, cmv, lucroBruto, despesas, lair, impostos, lucroLiquido, margemLiquida,
-      receitaCats: toRows(bucket.receita),
-      impostosCats: toRows(bucket.impostos),
-      cmvCats: toRows(bucket.cmv),
-      despesasCats: toRows(bucket.despesas),
-    };
-  }, [filteredTxs, noCategory]);
+  const dreData = useMemo(() => calculateDre(filteredTxs, noCategory), [filteredTxs, noCategory]);
 
   // Relatório de Gastos (aba Gastos)
   const gastosReport = useMemo(() => {
@@ -1590,59 +1476,8 @@ export default function RelatoriosPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--db-border)" }}>
-                <DreLine
-                  label={t("dre.grossRevenue")} prefix="(-)" amount={dreData.receita} cats={dreData.receitaCats}
-                  open={dreOpen.has("receita")} onToggle={() => toggleDre("receita")}
-                  hideValues={hideValues} variant="receita"
-                />
-                <DreLine
-                  label={t("dre.cmv")} prefix="(-)" amount={dreData.cmv} cats={dreData.cmvCats}
-                  open={dreOpen.has("cmv")} onToggle={() => toggleDre("cmv")}
-                  hideValues={hideValues} variant="deducao"
-                />
-                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5" style={{ borderTop: "1px solid var(--db-border)", background: "var(--db-bg-alt)" }}>
-                  <span className="text-sm font-semibold pl-[22px]" style={{ color: "var(--db-text)" }}>{t("dre.grossProfit")}</span>
-                  <span className="font-mono text-sm font-semibold" style={{ color: "var(--db-text)" }}>{<Sensitive hidden={hideValues}>{toBRL(dreData.lucroBruto, locale)}</Sensitive>}</span>
-                </div>
-                <DreLine
-                  label={t("dre.opExpenses")} prefix="(-)" amount={dreData.despesas} cats={dreData.despesasCats}
-                  open={dreOpen.has("despesas")} onToggle={() => toggleDre("despesas")}
-                  hideValues={hideValues} variant="deducao"
-                />
-                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5" style={{ borderTop: "1px solid var(--db-border)", background: "var(--db-bg-alt)" }}>
-                  <span className="text-sm font-semibold pl-[22px]" style={{ color: "var(--db-text)" }}>{t("dre.lair")}</span>
-                  <span className="font-mono text-sm font-semibold" style={{ color: dreData.lair >= 0 ? "var(--db-text)" : "var(--danger)" }}>{<Sensitive hidden={hideValues}>{toBRL(dreData.lair, locale)}</Sensitive>}</span>
-                </div>
-                <DreLine
-                  label={t("dre.taxes")} prefix="(-)" amount={dreData.impostos} cats={dreData.impostosCats}
-                  open={dreOpen.has("impostos")} onToggle={() => toggleDre("impostos")}
-                  hideValues={hideValues} variant="deducao"
-                />
-                <div
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-5 py-4"
-                  style={{ borderTop: "2px solid var(--db-border)", background: "var(--db-bg-alt)" }}
-                >
-                  <span className="text-sm font-extrabold uppercase tracking-wide" style={{ color: "var(--db-text)" }}>
-                    {t("dre.netProfit")}
-                  </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-mono font-extrabold text-xl" style={{ color: dreData.lucroLiquido >= 0 ? "var(--success)" : "var(--danger)" }}>
-                      {<Sensitive hidden={hideValues}>{toBRL(dreData.lucroLiquido, locale)}</Sensitive>}
-                    </span>
-                    <span className="text-xs font-semibold" style={{ color: "var(--db-text-2)" }}>
-                      {t("dre.margin", { value: dreData.margemLiquida.toFixed(1) })}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl px-4 py-3.5" style={{ border: "1px solid var(--db-border)" }}>
-                <DreSummary
-                  receita={dreData.receita} cmv={dreData.cmv} despesas={dreData.despesas} impostos={dreData.impostos}
-                  lucroLiquido={dreData.lucroLiquido} cmvCats={dreData.cmvCats} despesasCats={dreData.despesasCats} impostosCats={dreData.impostosCats}
-                />
-              </div>
+              <DreTable data={dreData} transactions={txs} period={filterPeriod} date={refDate}
+                onDateChange={setMonth} searchQuery={searchQuery} hideValues={hideValues} />
 
               <p className="text-[11px] mt-3" style={{ color: "var(--db-text-3)" }}>
                 {isAnnual ? t("dre.footnoteAnnual") : t("dre.footnoteMonthly")}

@@ -2,14 +2,39 @@
 
 export const dynamic = "force-dynamic";
 
-import { useEffect } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
+import { useAuth } from "@/app/hooks/useAuth";
+import { hasPermission, useAccountScope } from "@/app/hooks/useAccountScope";
+import AccessDenied from "@/app/components/AccessDenied";
+import Navbar from "@/app/components/Navbar";
 import { PageLoader } from "@/app/components/ui";
+import RestauranteModulo from "./_components/RestauranteModulo";
 
-// O módulo Restaurante agora é uma aba dentro de /estoque. Esta rota só
-// redireciona (links e favoritos antigos continuam funcionando).
 export default function RestaurantePage() {
-  const router = useRouter();
-  useEffect(() => { router.replace("/estoque?aba=restaurante"); }, [router]);
-  return <PageLoader />;
+  const tNav = useTranslations("nav");
+  const { user, loading } = useAuth();
+  const scope = useAccountScope();
+
+  if (loading || scope.loading) return <PageLoader />;
+  if (!user) return null;
+  if (!scope.ownerUid || !hasPermission(scope, "restaurante")) {
+    return <AccessDenied category={tNav("items.restaurante")} />;
+  }
+  if (scope.uid !== user.uid) return <PageLoader />;
+
+  async function handleLogout() {
+    const { getFirebase } = await import("@/lib/firebase");
+    const { signOut } = await import("firebase/auth");
+    const { auth } = await getFirebase();
+    await signOut(auth);
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col" style={{ background: "var(--db-bg)" }}>
+      <Navbar activePath="/restaurante" user={user} onLogout={handleLogout} hidePeriod />
+      <main className="mx-auto w-full max-w-7xl px-6 pb-20 pt-8">
+        <RestauranteModulo ownerUid={scope.ownerUid} />
+      </main>
+    </div>
+  );
 }

@@ -122,12 +122,15 @@ export function useIntegrationReturnToast(showToast: ShowToast): void {
 export default function MarketplaceConnections({ ownerUid, returnTo, showToast }: MarketplaceConnectionsProps) {
   const t = useTranslations("estoque");
   const locale = useLocale();
-  // Shopee só aparece para e-mails liberados (lib/shopeeAccess.ts), igual à Estoque.
   const SHOPEE_UI_VISIVEL = useShopeeUi();
+  const showShopeeAndTikTok = returnTo !== "/estoque";
 
   const platformLabel = (p: Plataforma) => t(`platformName.${p}`);
 
   const [integracoes, setIntegracoes] = useState<Integracao[]>([]);
+  const visibleAccounts = showShopeeAndTikTok
+    ? integracoes
+    : integracoes.filter(({ platform }) => platform !== "shopee" && platform !== "tiktokshop");
   // Só depois do 1º snapshot se sabe quais canais já estão conectados.
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -355,7 +358,7 @@ export default function MarketplaceConnections({ ownerUid, returnTo, showToast }
         </div>
 
         {/* Canal 2: Shopee — oculto da interface (ver useShopeeUi em lib/shopeeAccess.ts). */}
-        {SHOPEE_UI_VISIVEL && (
+        {showShopeeAndTikTok && SHOPEE_UI_VISIVEL && (
         <div className="flex items-center justify-between p-4 rounded-xl" style={{ border: "1px solid var(--cf-border)", background: "var(--cf-card-2)" }}>
           <div className="flex items-center gap-3">
             <div className="flex flex-col items-center gap-2">
@@ -385,7 +388,7 @@ export default function MarketplaceConnections({ ownerUid, returnTo, showToast }
         )}
 
         {/* Canal 3: TikTok Shop */}
-        {TIKTOKSHOP_UI_VISIVEL && (
+        {showShopeeAndTikTok && TIKTOKSHOP_UI_VISIVEL && (
         <div className="flex items-center justify-between p-4 rounded-xl" style={{ border: "1px solid var(--cf-border)", background: "var(--cf-card-2)" }}>
           <div className="flex items-center gap-3">
             <div className="flex flex-col items-center gap-2">
@@ -448,15 +451,15 @@ export default function MarketplaceConnections({ ownerUid, returnTo, showToast }
 
       {/* Contas Conectadas */}
       <div className="space-y-3 pt-2" style={{ borderTop: "1px solid var(--cf-border)" }}>
-        <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--cf-text-3)" }}>{t("integrationsModal.yourAccounts", { count: integracoes.length })}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--cf-text-3)" }}>{t("integrationsModal.yourAccounts", { count: visibleAccounts.length })}</h4>
 
-        {integracoes.length === 0 ? (
+        {visibleAccounts.length === 0 ? (
           <div className="text-center py-4 text-xs" style={{ color: "var(--cf-text-3)" }}>
             {t("integrationsModal.noneConnected")}
           </div>
         ) : (
           <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-            {integracoes.map((item) => (
+            {visibleAccounts.map((item) => (
               <div key={item.id} className="p-3 rounded-lg text-xs" style={{ background: "var(--cf-input)" }}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">

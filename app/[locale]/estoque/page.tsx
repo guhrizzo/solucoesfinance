@@ -11,20 +11,19 @@ import ConfirmModal from "@/app/components/ConfirmModal";
 import {
   Plus, Search, Edit3, Trash2, Link as LinkIcon, RefreshCw, AlertTriangle,
   Settings, Check, Globe, HelpCircle, AlertCircle, ShoppingBag,
-  Loader2, ArrowRight, Package, X, CheckCircle, Download, ChefHat, Boxes
+  Loader2, ArrowRight, Package, X, CheckCircle, Download,
+  // ChefHat, Boxes,
 } from "lucide-react";
-import RestauranteModulo from "../restaurante/_components/RestauranteModulo";
+// import RestauranteModulo from "../restaurante/_components/RestauranteModulo";
 import { authedFetch } from "@/lib/authedFetch";
 import { formatMoney } from "@/lib/format";
-// Flags de visibilidade dos canais (TikTok Shop e Shein visíveis) — compartilhadas
-// com a aba Integrações de Configurações. A Shopee NÃO tem flag fixa: é por conta
-// (e-mails liberados), veja `useShopeeUi` em lib/shopeeAccess.ts.
+// A opção Shein segue a configuração compartilhada com Integrações.
 import {
-  TIKTOKSHOP_UI_VISIVEL,
+  // TIKTOKSHOP_UI_VISIVEL,
   SHEIN_UI_VISIVEL,
   type Plataforma,
 } from "@/app/components/integracoes/flags";
-import { useShopeeUi } from "@/lib/shopeeAccess";
+// import { useShopeeUi } from "@/lib/shopeeAccess";
 // Cartões de conexão do modal de integrações + toasts de retorno do OAuth.
 import MarketplaceConnections, { useIntegrationReturnToast } from "@/app/components/integracoes/MarketplaceConnections";
 
@@ -68,7 +67,7 @@ export default function EstoquePage() {
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
-  const SHOPEE_UI_VISIVEL = useShopeeUi();
+  // const SHOPEE_UI_VISIVEL = useShopeeUi();
 
   const platformLabel = (p: Plataforma) => t(`platformName.${p}`);
 
@@ -81,12 +80,13 @@ export default function EstoquePage() {
   // resolver, ver os `if (!user || !ownerUid) return;` logo adiante).
   const [ownerUid, setOwnerUid] = useState("");
   const [blocked, setBlocked] = useState(false);
-  // "Produtos" (estoque de venda) e "Restaurante" (ingredientes, fichas
+  /* "Produtos" (estoque de venda) e "Restaurante" (ingredientes, fichas
   // técnicas, pedidos da cozinha) são visões da mesma tela, cada uma com a
   // própria permissão. `?aba=restaurante` abre direto na segunda.
   const [podeProdutos, setPodeProdutos] = useState(true);
   const [podeRestaurante, setPodeRestaurante] = useState(false);
   const [visao, setVisao] = useState<"produtos" | "restaurante">("produtos");
+  */
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -97,12 +97,15 @@ export default function EstoquePage() {
       const scope = await resolveAccountScope(db, user.uid);
       if (cancelled) return;
       const okProdutos = hasPermission(scope, "estoque");
+      /* Controle da aba Restaurante.
       const okRest = hasPermission(scope, "restaurante");
       if (!okProdutos && !okRest) { setBlocked(true); return; }
       setPodeProdutos(okProdutos);
       setPodeRestaurante(okRest);
       const quer = new URLSearchParams(window.location.search).get("aba") === "restaurante";
       setVisao(okRest && (quer || !okProdutos) ? "restaurante" : "produtos");
+      */
+      if (!okProdutos) { setBlocked(true); return; }
       setOwnerUid(scope.ownerUid);
     })();
     return () => { cancelled = true; };
@@ -184,7 +187,7 @@ export default function EstoquePage() {
   const [formVinculoQuantity, setFormVinculoQuantity] = useState("");
   const [formVinculoSaving, setFormVinculoSaving] = useState(false);
 
-  // Resumo Shopee: nº de itens/unidades cadastrados + valor líquido a receber
+  /* Resumo Shopee: nº de itens/unidades cadastrados + valor líquido a receber
   // (escrow). Carregado sob demanda de /api/shopee/repasse.
   interface ShopeeResumo {
     mock: boolean;
@@ -194,6 +197,7 @@ export default function EstoquePage() {
   }
   const [shopeeResumo, setShopeeResumo] = useState<ShopeeResumo | null>(null);
   const [shopeeResumoLoading, setShopeeResumoLoading] = useState(false);
+  */
 
   // Sistema de Toast
   const showToast = (msg: string, type: "success" | "error" | "info" = "success") => {
@@ -345,7 +349,7 @@ export default function EstoquePage() {
     }
   };
 
-  // Carrega o resumo da Shopee (itens cadastrados + valor líquido a receber).
+  /* Carrega o resumo da Shopee (itens cadastrados + valor líquido a receber).
   const carregarShopeeResumo = async () => {
     if (!ownerUid) return;
     setShopeeResumoLoading(true);
@@ -367,18 +371,20 @@ export default function EstoquePage() {
     [integracoes]
   );
 
+  */
   const temMercadoLivre = useMemo(
     () => integracoes.some((i) => i.platform === "mercadolivre"),
     [integracoes]
   );
 
-  // Puxa o resumo quando há loja Shopee conectada (na carga e ao abrir o modal).
+  /* Puxa o resumo quando há loja Shopee conectada (na carga e ao abrir o modal).
   useEffect(() => {
     if (temShopee && ownerUid && !shopeeResumo && !shopeeResumoLoading) {
       carregarShopeeResumo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [temShopee, ownerUid]);
+  */
 
   // Salvar Produto Centralizado (Novo ou Editando)
   const handleSaveProduto = async (e: React.FormEvent) => {
@@ -668,6 +674,7 @@ export default function EstoquePage() {
 
       <main className="px-6 py-8 max-w-7xl mx-auto space-y-8 pb-20">
 
+        {/* Aba Restaurante desativada no Estoque.
         {podeProdutos && podeRestaurante && (
           <div role="tablist" aria-label={tNav("items.estoque")} className="flex gap-1 border-b" style={{ borderColor: "var(--cf-border)" }}>
             {([
@@ -697,6 +704,7 @@ export default function EstoquePage() {
           <RestauranteModulo ownerUid={ownerUid} />
         ) : (
         <>
+        */}
 
         {/* Cabeçalho */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -796,8 +804,7 @@ export default function EstoquePage() {
           </div>
         </div>
 
-        {/* Painel Shopee: estoque cadastrado + valor líquido a receber */}
-        {/* Oculto da interface (ver SHOPEE_UI_VISIVEL no topo do arquivo). */}
+        {/* Painel Shopee: estoque cadastrado + valor líquido a receber.
         {SHOPEE_UI_VISIVEL && temShopee && (
           <div className="cf-card p-5">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -866,6 +873,8 @@ export default function EstoquePage() {
           </div>
         )}
 
+        */}
+
         {/* Tabela de Produtos, Filtros e Busca */}
         <div className="cf-card overflow-hidden">
 
@@ -877,8 +886,8 @@ export default function EstoquePage() {
               onChange={setActiveTab}
               visiblePlatforms={[
                 "mercadolivre",
-                ...(SHOPEE_UI_VISIVEL ? ["shopee" as const] : []),
-                ...(TIKTOKSHOP_UI_VISIVEL ? ["tiktokshop" as const] : []),
+                // ...(SHOPEE_UI_VISIVEL ? ["shopee" as const] : []),
+                // ...(TIKTOKSHOP_UI_VISIVEL ? ["tiktokshop" as const] : []),
                 ...(SHEIN_UI_VISIVEL ? ["shein" as const] : []),
               ]}
             />
@@ -1106,8 +1115,7 @@ export default function EstoquePage() {
 
         </div>
 
-        </>
-        )}
+        {/* </> )} */}
       </main>
 
       {/* ── MODAL 1: PRODUTO (NOVO OU EDITAR) ── */}
@@ -1342,9 +1350,10 @@ export default function EstoquePage() {
                       style={{ background: "var(--cf-input)", border: "1px solid var(--cf-border)", color: "var(--cf-text)" }}
                     >
                       <option value="mercadolivre">Mercado Livre</option>
-                      {/* Shopee oculta da interface (ver SHOPEE_UI_VISIVEL no topo do arquivo). */}
+                      {/* Opções Shopee e TikTok Shop desativadas no Estoque.
                       {SHOPEE_UI_VISIVEL && <option value="shopee">Shopee</option>}
                       {TIKTOKSHOP_UI_VISIVEL && <option value="tiktokshop">TikTok Shop</option>}
+                      */}
                       {SHEIN_UI_VISIVEL && <option value="shein">Shein</option>}
                     </select>
                   </div>

@@ -136,6 +136,21 @@
     "total": "Total"
   },
   "dre": {
+    "comparison": {
+      "label": "Comparar com",
+      "none": "Sem comparação",
+      "previousMonth": "Mês anterior ({period})",
+      "previousYear": "Ano anterior ({period})",
+      "sameMonthLastYear": "Mesmo mês do ano anterior ({period})",
+      "customMonth": "Escolher mês",
+      "mainMonth": "Mês principal",
+      "differentMonth": "Escolha um mês diferente do período da DRE.",
+      "line": "Linha",
+      "variation": "Variação",
+      "percent": "Variação %",
+      "currency": "Variação R$",
+      "zeroBase": "A variação percentual é indefinida quando o valor anterior é zero."
+    },
     "title": "Demonstração do Resultado do Exercício",
     "subtitle": "Visão simplificada baseada nas categorias de fluxo de caixa",
     "grossRevenue": "Receita Operacional Bruta",

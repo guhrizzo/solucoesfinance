@@ -136,6 +136,21 @@
     "total": "Total"
   },
   "dre": {
+    "comparison": {
+      "label": "Comparar con",
+      "none": "Sin comparación",
+      "previousMonth": "Mes anterior ({period})",
+      "previousYear": "Año anterior ({period})",
+      "sameMonthLastYear": "Mismo mes del año anterior ({period})",
+      "customMonth": "Elegir mes",
+      "mainMonth": "Mes principal",
+      "differentMonth": "Elige un mes distinto del período del informe.",
+      "line": "Partida",
+      "variation": "Variación",
+      "percent": "Variación %",
+      "currency": "Variación R$",
+      "zeroBase": "La variación porcentual no está definida si el importe anterior es cero."
+    },
     "title": "Estado de Resultados del Ejercicio",
     "subtitle": "Vista simplificada basada en las categorías del flujo de caja",
     "grossRevenue": "Ingresos Operativos Brutos",

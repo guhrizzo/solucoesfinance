@@ -136,6 +136,21 @@
     "total": "Total"
   },
   "dre": {
+    "comparison": {
+      "label": "Compare with",
+      "none": "No comparison",
+      "previousMonth": "Previous month ({period})",
+      "previousYear": "Previous year ({period})",
+      "sameMonthLastYear": "Same month last year ({period})",
+      "customMonth": "Choose month",
+      "mainMonth": "Report month",
+      "differentMonth": "Choose a month different from the report period.",
+      "line": "Line",
+      "variation": "Change",
+      "percent": "% change",
+      "currency": "BRL change",
+      "zeroBase": "Percentage change is undefined when the previous amount is zero."
+    },
     "title": "Income Statement",
     "subtitle": "Simplified view based on cash flow categories",
     "grossRevenue": "Gross Operating Revenue",
