@@ -18,6 +18,7 @@
   "exportPdf": "Exportar PDF",
   "exportPdfTitle": "Exportar a aba ativa em PDF",
   "tabs": {
+    "projection": "Projeção",
     "fluxo": "Fluxo de Caixa",
     "faturamento": "Faturamento",
     "gastos": "Gastos",

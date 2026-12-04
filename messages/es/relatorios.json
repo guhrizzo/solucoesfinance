@@ -18,6 +18,7 @@
   "exportPdf": "Exportar PDF",
   "exportPdfTitle": "Exportar la pestaña activa como PDF",
   "tabs": {
+    "projection": "Proyección",
     "fluxo": "Flujo de Caja",
     "faturamento": "Facturación",
     "gastos": "Gastos",

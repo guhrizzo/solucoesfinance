@@ -2217,19 +2217,15 @@ export default function CashFlowPage() {
 
   const displayValue = (val: number) => <Sensitive hidden={hideValues}>{toBRL(val, locale)}</Sensitive>;
 
-  // O último card se apresenta como Superávit ou Déficit conforme o sinal, e
-  // o subtítulo diz se as entradas extras deram conta do Orçamento.
+  // O título indica o sinal do resultado e a legenda resume seu cálculo.
   const resultadoLabel = superavitDeficit > 0 ? t("kpi.surplus") : superavitDeficit < 0 ? t("kpi.deficit") : t("kpi.breakEven");
-  const resultadoSub = superavitDeficit < 0
-    ? (entradasExtras > 0 ? t("kpi.extrasShort") : t("kpi.budgetUncovered"))
-    : orcamentoPendente === 0 ? t("kpi.budgetCovered") : t("kpi.extrasCover");
 
   const kpis = [
     { key: "budget", label: t("kpi.budget"), val: previsao, Icon: ClipboardList, ibg: "var(--brand-weak)", color: "var(--brand)" },
     { key: "inflows", label: t("kpi.inflows"), val: entradas, Icon: ArrowUpRight, ibg: "var(--pos-weak)", color: "var(--pos)", sub: t("kpi.entries", { count: monthTxs.filter(x => x.type === "entrada").length }) },
     { key: "outflows", label: t("kpi.outflows"), val: saidas, Icon: ArrowDownRight, ibg: "var(--neg-weak)", color: "var(--neg)", sub: t("kpi.entries", { count: monthTxs.filter(x => x.type === "saida").length }) },
     { key: "balance", label: t("kpi.balance"), val: saldo, Icon: Wallet, ibg: saldo >= 0 ? "var(--brand-weak)" : "var(--neg-weak)", color: saldo >= 0 ? "var(--brand)" : "var(--neg)", sub: saldo >= 0 ? t("kpi.positive") : t("kpi.negative") },
-    { key: "result", label: resultadoLabel, val: superavitDeficit, Icon: superavitDeficit < 0 ? TrendingDown : TrendingUp, ibg: superavitDeficit >= 0 ? "var(--pos-weak)" : "var(--neg-weak)", color: superavitDeficit >= 0 ? "var(--pos)" : "var(--neg)", sub: resultadoSub },
+    { key: "result", label: resultadoLabel, val: superavitDeficit, Icon: superavitDeficit < 0 ? TrendingDown : TrendingUp, ibg: superavitDeficit >= 0 ? "var(--pos-weak)" : "var(--neg-weak)", color: superavitDeficit >= 0 ? "var(--pos)" : "var(--neg)", sub: t("kpi.resultFormula") },
   ];
 
   if (pageState === "blocked") return <AccessDenied category={tNav("items.fluxoCaixa")} />;
@@ -2409,7 +2405,7 @@ export default function CashFlowPage() {
         open={detail === "result"} onClose={() => setDetail(null)}
         icon={superavitDeficit < 0 ? TrendingDown : TrendingUp} iconBg={superavitDeficit >= 0 ? "var(--pos-weak)" : "var(--neg-weak)"} iconColor={superavitDeficit >= 0 ? "var(--pos)" : "var(--neg)"}
         title={`${resultadoLabel} · ${periodLabel}`}
-        subtitle={superavitDeficit >= 0 ? t("detailModal.surplus") : t("detailModal.deficit")}
+        subtitle={t("detailModal.resultSubtitle")}
         totalLabel={t("kpi.result")} total={<>{superavitDeficit > 0 ? "+" : ""}{displayValue(superavitDeficit)}</>}
         totalColor={superavitDeficit >= 0 ? "var(--pos)" : "var(--neg)"}
       >

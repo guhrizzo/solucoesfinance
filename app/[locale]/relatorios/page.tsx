@@ -5,7 +5,7 @@ import { useLocale, useTranslations, useMessages } from "next-intl";
 import {
   TrendingUp, DollarSign, Landmark,
   FileText, Search, RefreshCw, ShieldCheck, Download,
-  Lock, Unlock, ArrowUpRight, ArrowDownRight, Eye, EyeOff, BarChart3, Activity, ChevronDown, TrendingDown, ShoppingCart, Trophy
+  Lock, Unlock, ArrowUpRight, ArrowDownRight, Eye, EyeOff, BarChart3, Activity, CalendarRange, ChevronDown, TrendingDown, ShoppingCart, Trophy
 } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import AccessDenied from "@/app/components/AccessDenied";
@@ -17,6 +17,7 @@ import type { ReportData } from "@/lib/reportPdf";
 import { calculateDre, filterReportTransactions } from "@/lib/dreReport";
 import { DreTable } from "./DreTable";
 import { VendasReport } from "./VendasReport";
+import BudgetProjectionReport from "./BudgetProjectionReport";
 import { RetornoPorPessoa } from "../rh/_components/RetornoPorPessoa";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -123,6 +124,7 @@ export default function RelatoriosPage() {
   // true quando o usuário logado é um membro de equipe sem "Relatórios"
   // liberado — ver lib/accountScope.ts.
   const [blocked, setBlocked] = useState(false);
+  const [canViewBudgetProjection, setCanViewBudgetProjection] = useState(false);
 
   // Dados da empresa (Configurações > Perfil & Empresa) — timbram o cabeçalho
   // do PDF exportado no lugar do nome genérico do produto.
@@ -137,6 +139,7 @@ export default function RelatoriosPage() {
     window.location.href = "/login";
   }
   const [txs, setTxs] = useState<Tx[]>([]);
+  const [transactionsFailed, setTransactionsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   // Mês âncora — vem do seletor global da Navbar.
   const { refDate, setMonth } = usePeriod();
@@ -144,8 +147,9 @@ export default function RelatoriosPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [hideValues, setHideValues] = useState(false);
 
-  type TabType = "fluxo" | "faturamento" | "gastos" | "dre" | "vendas" | "retorno";
+  type TabType = "fluxo" | "faturamento" | "gastos" | "dre" | "projecao" | "vendas" | "retorno";
   const [activeTab, setActiveTab] = useState<TabType>("fluxo");
+  const showStandardControls = activeTab !== "vendas" && activeTab !== "retorno" && activeTab !== "projecao";
 
   const [closingBusy, setClosingBusy] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -197,15 +201,20 @@ export default function RelatoriosPage() {
           }
           const ownerUid = scope.ownerUid;
 
+          setCanViewBudgetProjection(hasPermission(scope, "fluxoCaixa") || (
+            hasPermission(scope, "contasPagar") && hasPermission(scope, "impostos") && hasPermission(scope, "centroCustos")
+          ));
           setUid(ownerUid);
           setUser(u);
 
           const q = query(collection(db, "users", ownerUid, "cashflow"), orderBy("date", "desc"));
           snapUnsub = onSnapshot(q, (snap) => {
             setTxs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tx)));
+            setTransactionsFailed(false);
             setLoading(false);
           }, (err) => {
             console.error("Erro ao carregar transações:", err);
+            setTransactionsFailed(true);
             setLoading(false);
           });
         });
@@ -514,7 +523,7 @@ export default function RelatoriosPage() {
 
   // Exporta a aba ativa em PDF.
   const handleExportPdf = async () => {
-    if (exporting || activeTab === "vendas" || activeTab === "retorno") return; // Vendas exporta CSV pelo próprio relatório; Retorno por pessoa não exporta
+    if (exporting || activeTab === "vendas" || activeTab === "retorno" || activeTab === "projecao") return;
     setExporting(true);
     try {
       const { exportReportPdf } = await import("@/lib/reportPdf");
@@ -615,7 +624,7 @@ export default function RelatoriosPage() {
 
   return (
     <>
-      <Navbar activePath="/relatorios" user={user} onLogout={handleLogout} />
+      <Navbar activePath="/relatorios" user={user} onLogout={handleLogout} hidePeriod={activeTab === "projecao"} />
       <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 pb-24">
 
         {/* Header */}
@@ -630,7 +639,7 @@ export default function RelatoriosPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {activeTab !== "vendas" && activeTab !== "retorno" && (
+            {showStandardControls && (
             <div className="flex rounded-lg p-1" style={{ background: "var(--cf-input)" }}>
               {[{ id: "mes", label: t("period.monthly") }, { id: "ano", label: t("period.annual") }].map(p => (
                 <button
@@ -656,7 +665,7 @@ export default function RelatoriosPage() {
               {hideValues ? <Eye size={15} /> : <EyeOff size={15} />}
             </button>
 
-            {activeTab !== "vendas" && activeTab !== "retorno" && (
+            {showStandardControls && (
             <button
               onClick={handleExportPdf}
               disabled={exporting}
@@ -678,6 +687,7 @@ export default function RelatoriosPage() {
             { id: "faturamento", label: t("tabs.faturamento"), icon: BarChart3 },
             { id: "gastos", label: t("tabs.gastos"), icon: TrendingDown },
             { id: "dre", label: t("tabs.dre"), icon: FileText },
+            ...(canViewBudgetProjection ? [{ id: "projecao", label: t("tabs.projection"), icon: CalendarRange }] : []),
             { id: "vendas", label: t("tabs.vendas"), icon: ShoppingCart },
             { id: "retorno", label: t("tabs.retorno"), icon: Trophy },
           ].map((tab) => (
@@ -695,6 +705,11 @@ export default function RelatoriosPage() {
             </button>
           ))}
         </div>
+
+        {activeTab === "projecao" && canViewBudgetProjection && uid && user?.uid && (
+          <BudgetProjectionReport key={`${uid}:${user.uid}`} ownerUid={uid} viewerUid={user.uid}
+            transactions={txs} transactionsFailed={transactionsFailed} hideValues={hideValues} />
+        )}
 
         {/* Aba: Relatório de Vendas (analítico, somente leitura) */}
         {activeTab === "vendas" && uid && (

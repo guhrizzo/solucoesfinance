@@ -18,6 +18,7 @@
   "exportPdf": "Export PDF",
   "exportPdfTitle": "Export the active tab as PDF",
   "tabs": {
+    "projection": "Projection",
     "fluxo": "Cash Flow",
     "faturamento": "Revenue",
     "gastos": "Expenses",
