@@ -429,5 +429,25 @@
         "city": "Ex.: São Paulo"
       }
     }
+  },
+  "terms": {
+    "button": "Prazo médio de recebimento",
+    "title": "Prazo médio de recebimento",
+    "scope": "Base de cálculo",
+    "allTime": "Todo o histórico",
+    "days": "{count, plural, one {{value} dia} other {{value} dias}}",
+    "average": "Prazo médio (emissão → recebimento)",
+    "averageHint": "{count, plural, one {Calculado sobre # cobrança recebida} other {Calculado sobre # cobranças recebidas}}, ponderado pelo valor.",
+    "contracted": "Prazo combinado",
+    "delay": "Pagamento vs. vencimento",
+    "onTime": "Recebido em dia",
+    "onDay": "No vencimento",
+    "lateBy": "{days} depois",
+    "earlyBy": "{days} antes",
+    "empty": "Ainda não há cobranças recebidas nesta base para calcular o prazo médio.",
+    "overdueOpen": "{count, plural, one {# cobrança em atraso} other {# cobranças em atraso}} ({amount}), com média de {days} de atraso. Ainda não entram na média.",
+    "slowest": "Clientes que mais demoram",
+    "billCount": "{count, plural, one {# cobrança} other {# cobranças}}",
+    "note": "O prazo vai da criação da cobrança até a data de recebimento. Valores maiores pesam mais na média."
   }
 }

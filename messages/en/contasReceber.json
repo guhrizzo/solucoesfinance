@@ -429,5 +429,25 @@
         "city": "e.g. São Paulo"
       }
     }
+  },
+  "terms": {
+    "button": "Average collection time",
+    "title": "Average collection time",
+    "scope": "Calculation base",
+    "allTime": "All history",
+    "days": "{count, plural, one {{value} day} other {{value} days}}",
+    "average": "Average time (issue → payment)",
+    "averageHint": "{count, plural, one {Based on # received bill} other {Based on # received bills}}, weighted by amount.",
+    "contracted": "Agreed term",
+    "delay": "Payment vs. due date",
+    "onTime": "Paid on time",
+    "onDay": "On the due date",
+    "lateBy": "{days} after",
+    "earlyBy": "{days} before",
+    "empty": "There are no received bills in this base yet to calculate the average time.",
+    "overdueOpen": "{count, plural, one {# overdue bill} other {# overdue bills}} ({amount}), averaging {days} late. Not included in the average yet.",
+    "slowest": "Slowest-paying clients",
+    "billCount": "{count, plural, one {# bill} other {# bills}}",
+    "note": "Time runs from when the bill was created to the date it was received. Larger amounts weigh more in the average."
   }
 }

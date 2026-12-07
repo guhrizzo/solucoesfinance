@@ -429,5 +429,25 @@
         "city": "Ej.: São Paulo"
       }
     }
+  },
+  "terms": {
+    "button": "Plazo medio de cobro",
+    "title": "Plazo medio de cobro",
+    "scope": "Base de cálculo",
+    "allTime": "Todo el historial",
+    "days": "{count, plural, one {{value} día} other {{value} días}}",
+    "average": "Plazo medio (emisión → cobro)",
+    "averageHint": "{count, plural, one {Calculado sobre # cobro recibido} other {Calculado sobre # cobros recibidos}}, ponderado por el importe.",
+    "contracted": "Plazo acordado",
+    "delay": "Pago vs. vencimiento",
+    "onTime": "Cobrado a tiempo",
+    "onDay": "En el vencimiento",
+    "lateBy": "{days} después",
+    "earlyBy": "{days} antes",
+    "empty": "Aún no hay cobros recibidos en esta base para calcular el plazo medio.",
+    "overdueOpen": "{count, plural, one {# cobro vencido} other {# cobros vencidos}} ({amount}), con {days} de retraso en promedio. Todavía no entran en el promedio.",
+    "slowest": "Clientes que más tardan",
+    "billCount": "{count, plural, one {# cobro} other {# cobros}}",
+    "note": "El plazo va desde la creación del cobro hasta la fecha de cobro. Los importes mayores pesan más en el promedio."
   }
 }

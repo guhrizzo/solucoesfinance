@@ -10,7 +10,7 @@ import {
     CheckCircle2, CircleDollarSign, Repeat, Settings2,
     ArrowUpRight, Tag, Building2, Zap, Receipt,
     Bell, Image as ImageIcon, Trash, ChevronLeft, ChevronRight, type LucideIcon,
-    ShieldCheck, Mail, Lock, Sparkles, Send, Barcode,
+    ShieldCheck, Mail, Lock, Sparkles, Send, Barcode, Timer,
 } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import AccessDenied from "@/app/components/AccessDenied";
@@ -36,6 +36,8 @@ import type { PagadorEndereco } from "@/lib/pagadorEndereco";
 import { podeEmitir, podeReenviarBoleto } from "@/lib/boletoTela";
 import { BoletosTab } from "./_components/BoletosTab";
 import { EmitirBoletoModal } from "./_components/EmitirBoletoModal";
+import { PrazoMedioModal } from "./_components/PrazoMedioModal";
+import { computeReceivingTerms } from "@/lib/receivableTerms";
 import { useBoletos, useBoletosEstado } from "./_components/useBoletos";
 import {
     FINE_PRESETS, INTEREST_PRESETS, MAX_FINE_RATE, MAX_INTEREST_RATE,
@@ -1579,6 +1581,7 @@ export default function ContasReceberPage() {
     const [modal, setModal] = useState(false);
     const [editing, setEditing] = useState<Receivable | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [termsOpen, setTermsOpen] = useState(false);
 
     // Deletion states
     const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -2074,6 +2077,15 @@ export default function ContasReceberPage() {
         };
     }, [enriched, alertDays, inPeriod]);
 
+    // Prazo médio de recebimento — do período em foco e de todo o histórico.
+    const terms = useMemo(() => {
+        const rows = enriched.map(r => ({ ...r, status: r._status }));
+        return {
+            period: computeReceivingTerms(rows.filter(r => inPeriod(r.dueDate)), TODAY),
+            all: computeReceivingTerms(rows, TODAY),
+        };
+    }, [enriched, inPeriod]);
+
     // ── Loading / Error ────────────────────────────────────────────────────────
 
     if (pageState === "blocked") return <AccessDenied category={tNav("items.contasReceber")} />;
@@ -2110,6 +2122,8 @@ export default function ContasReceberPage() {
                 onClose={() => { setReceiveModalOpen(false); setReceiveTarget(null); }}
                 onConfirm={handleReceive}
             />
+            <PrazoMedioModal open={termsOpen} onClose={() => setTermsOpen(false)}
+                periodLabel={periodLabel} period={terms.period} all={terms.all} />
             <AlertSettingsModal
                 open={settingsOpen} alertDays={alertDays}
                 onClose={() => setSettingsOpen(false)}
@@ -2263,6 +2277,11 @@ export default function ContasReceberPage() {
                     <span className="text-xs font-semibold" style={{ color: "var(--cf-text-2)" }} title={t(isAnnual ? "toolbar.yearHint" : "toolbar.monthHint")}>
                         {t("resultOf", { period: periodLabel })}
                     </span>
+                    <button type="button" onClick={() => setTermsOpen(true)}
+                        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+                        style={{ background: "var(--cf-input)", color: "var(--cf-text-2)", border: "1px solid var(--cf-border)" }}>
+                        <Timer size={13} aria-hidden="true" /> {t("terms.button")}
+                    </button>
                 </div>
 
                 {/* KPIs */}
