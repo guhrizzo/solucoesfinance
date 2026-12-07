@@ -54,3 +54,13 @@ test("projeção anual mantém vencimento cancelado fora e desconta baixas antec
   assert.deepEqual([p.observedMonths, p.incomeBase, p.future.length, p.future.at(-1).month], [1, 100, 12, "2027-12"]);
   assert.deepEqual(p.future.slice(0, 3).map((month) => month.groups.bills), [0, 60, 100]);
 });
+
+test("contas e impostos sem vencimento projetam a mediana histórica e respeitam o que já está agendado", () => {
+  const p = buildBudgetProjection({ ...base, historyMonths: 3, adjustment: 10, txs: [
+    tx("2026-09-10", "saida", 100, "Outros gastos"), tx("2026-10-10", "saida", 5000, "Outros gastos"), tx("2026-11-10", "saida", 120, "Outros gastos"),
+    tx("2026-10-12", "saida", 50, "Impostos"), tx("2026-11-12", "saida", 30, "Impostos"),
+    tx("2026-10-20", "saida", 900, "Investimentos"), tx("2026-11-02", "entrada", 10),
+  ], bills: [{ id: "b", title: "Internet", dueDate: "2027-02-05", amount: 200, status: "pendente" }] });
+  assert.deepEqual(p.future.map((m) => [m.groups.bills, m.groups.taxes]), [[132, 33], [200, 36.3], [159.72, 39.93]]);
+  assert.deepEqual(p.future[0].items.filter((i) => i.baseline).map((i) => i.key), ["bills:baseline", "taxes:baseline"]);
+});

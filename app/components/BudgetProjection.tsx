@@ -44,7 +44,7 @@ function MonthEditor({ month, caption, overrides, onSave, onClose }: {
   const [key, setKey] = useState("income");
   const [draft, setDraft] = useState<string | null>(null);
   const options = [{ value: "income", label: t("income") }, ...month.items.map((item) => ({
-    value: item.key, label: item.label || t(item.group), hint: t(item.group),
+    value: item.key, label: item.baseline ? t("baselineItem") : item.label || t(item.group), hint: t(item.group),
   }))];
   const current = key === "income" ? month.income : month.items.find((item) => item.key === key)?.amount ?? 0;
   const changed = Object.hasOwn(overrides[month.month] ?? {}, key);
@@ -209,7 +209,7 @@ export default function BudgetProjection({ sources, state, storageKey, hidden }:
                 {numericRow(t("income"), (month) => month.income, false, true)}
                 {numericRow(<button type="button" onClick={() => setBudgetOpen(!budgetOpen)} aria-expanded={budgetOpen} className="inline-flex cursor-pointer items-center gap-1.5 text-left"><ChevronDown size={13} className={budgetOpen ? "rotate-180" : undefined} aria-hidden="true" />{t("budget")}</button>, (month) => month.budget, false, true)}
                 {budgetOpen && budgetGroups.map((group) => {
-                  const items = new Map(projection.future.flatMap((month) => month.items.filter((item) => item.group === group).map((item) => [item.key, item.label] as const)));
+                  const items = new Map(projection.future.flatMap((month) => month.items.filter((item) => item.group === group).map((item) => [item.key, item.baseline ? t("baselineItem") : item.label] as const)));
                   return <Fragment key={group}>
                     {numericRow(items.size ? <button type="button" onClick={() => setExpanded({ ...expanded, [group]: !expanded[group] })}
                       aria-expanded={!!expanded[group]} className="inline-flex cursor-pointer items-center gap-1.5 pl-3 text-left"><ChevronDown size={12} className={expanded[group] ? "rotate-180" : undefined} aria-hidden="true" />{t(group)}</button>

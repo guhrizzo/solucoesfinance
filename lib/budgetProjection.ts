@@ -6,7 +6,7 @@ import { addDays, cashBalance, type DashTx } from "@/lib/dashboardInsights";
 export const budgetGroups = ["centers", "bills", "taxes"] as const;
 export type BudgetGroup = typeof budgetGroups[number];
 type Amounts = Record<BudgetGroup, number>;
-type Item = { key: string; label: string; group: BudgetGroup; amount: number };
+type Item = { key: string; label: string; group: BudgetGroup; amount: number; baseline?: boolean };
 type Obligation = { id: string; amount: number; amountPaid?: number; dueDate: string; status: string };
 type Bill = Obligation & { title: string; category?: string; recurrence?: string };
 export type ProjectionTax = Obligation & { name: string; type: string; frequency?: string };
@@ -72,15 +72,32 @@ export function buildBudgetProjection(options: BudgetProjectionOptions) {
   const historicalIncome = sum(realized.filter((tx) => observed.includes(monthOf(tx.date)) && recurringInflow(tx)).map((tx) => tx.amount));
   const incomeBase = options.incomeBase === undefined ? (observed.length ? round(historicalIncome / observed.length) : 0) : asAmount(options.incomeBase);
 
+  const groupOf = (tx: Transaction): BudgetGroup => tx.sourceTaxId || tx.settledTaxId || normalize(tx.category) === "impostos" ? "taxes"
+    : tx.costCenterId || (tx.sourceExpenseId && centerExpenseIds.has(tx.sourceExpenseId)) ? "centers" : "bills";
+
+  // Referência histórica das saídas sem vencimento cadastrado: mediana mensal (robusta a meses atípicos),
+  // sem transferências internas, investimentos e financiamentos. Centros de custo têm projeção própria.
+  const median = (values: number[]) => {
+    if (!values.length) return 0;
+    const sorted = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    return round(sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2);
+  };
+  const recurringOutflow = (tx: Transaction) => tx.type === "saida" && !isSameOwnerTransfer(tx.category)
+    && !isInvestmentMovement(tx.category, tx.description) && !isFinancingMovement(tx.category, tx.description);
+  const baselines = blank();
+  for (const group of ["bills", "taxes"] as const) {
+    baselines[group] = median(observed.map((month) => sum(realized
+      .filter((tx) => monthOf(tx.date) === month && recurringOutflow(tx) && groupOf(tx) === group).map((tx) => tx.amount))));
+  }
+
   const actual = [...history.slice(-3), current].map((month): ProjectionMonth => {
     const rows = realized.filter((tx) => monthOf(tx.date) === month);
     const income = sum(rows.filter((tx) => tx.type === "entrada").map((tx) => tx.amount));
     const groups = blank();
     for (const tx of rows) {
       if (tx.type !== "saida") continue;
-      const group = tx.sourceTaxId || tx.settledTaxId || normalize(tx.category) === "impostos" ? "taxes"
-        : tx.costCenterId || (tx.sourceExpenseId && centerExpenseIds.has(tx.sourceExpenseId)) ? "centers" : "bills";
-      groups[group] += tx.amount;
+      groups[groupOf(tx)] += tx.amount;
     }
     for (const group of budgetGroups) groups[group] = round(groups[group]);
     const budget = sum(Object.values(groups));
@@ -118,6 +135,12 @@ export function buildBudgetProjection(options: BudgetProjectionOptions) {
       const label = tx.description.trim() || tx.category;
       const key = `bill:${normalize(label)}:${normalize(tx.category)}`;
       if (!billKeys.has(key)) addItem(items, key, label, "bills", tx.amount * adjustmentFactor);
+    }
+    // Complementa com a média histórica o que os vencimentos e recorrências não cobrem.
+    for (const group of ["bills", "taxes"] as const) {
+      const planned = sum([...items.values()].filter((item) => item.group === group).map((item) => item.amount));
+      const gap = round(baselines[group] * adjustmentFactor - planned);
+      if (gap > 0) items.set(`${group}:baseline`, { key: `${group}:baseline`, label: "", group, amount: gap, baseline: true });
     }
     for (const center of centers) {
       const ceiling = center.budgetsByMonth?.[month] ?? budgetForCenterMonth(center, current, current);
