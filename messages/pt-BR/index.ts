@@ -28,6 +28,7 @@ import tour from './tour.json';
 import rh from './rh.json';
 import midas from './midas.json';
 import restaurante from './restaurante.json';
+import grupos from './grupos.json';
 
 const messages = {
   common,
@@ -57,6 +58,7 @@ const messages = {
   rh,
   midas,
   restaurante,
+  grupos,
 };
 
 export default messages;

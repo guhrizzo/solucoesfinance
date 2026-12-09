@@ -20,6 +20,7 @@ import { ToastContainer } from "./ToastContainer";
 import { useBillBadges } from "./Usebillbadges";
 import { useReceivableBadges } from "./useReceivableBadges";
 import { useAccountScope, hasPermission } from "../hooks/useAccountScope";
+import CompanySwitcher from "./CompanySwitcher";
 import { usePeriod } from "../hooks/usePeriod";
 import { useNotifications, type NotifItem } from "../hooks/useNotifications";
 import { MonthPickerModal } from "./MonthPickerModal";
@@ -413,6 +414,9 @@ export default function Navbar({
             align="left" buttonClassName="nxfi-icon-btn"
           />
         </div>
+        <div style={{ padding: "0 12px 8px" }}>
+          <CompanySwitcher />
+        </div>
         {periodControl(true)}
         <nav className="nxfi-vertical-nav">
           <div className="nxfi-vertical-section">{t("menuMain")}</div>
@@ -474,6 +478,9 @@ export default function Navbar({
           <button className="nxfi-sidebar-close" onClick={() => setMobileOpen(false)} aria-label={t("closeMenu")}>
             <X size={15} />
           </button>
+        </div>
+        <div style={{ padding: "8px 12px 0" }}>
+          <CompanySwitcher />
         </div>
         <nav className="nxfi-sidebar-nav">
           <div className="nxfi-sidebar-section">{t("menuMain")}</div>
@@ -618,6 +625,8 @@ export default function Navbar({
             <Search size={13} className="nxfi-search-icon" />
             <input className="nxfi-search" placeholder={t("search")} />
           </div>
+
+          <CompanySwitcher variant="inline" />
 
           {periodControl()}
 

@@ -6,6 +6,11 @@ import { useRouter } from "@/i18n/navigation";
 
 import { Loader2, Check, ShieldCheck, LogOut, Sparkles } from "lucide-react";
 import SecurePaymentSeal from "./SecurePaymentSeal";
+import CompanySwitcher, { companyLabel, subscriptionKind } from "./CompanySwitcher";
+import { useAccountScope } from "../hooks/useAccountScope";
+import { useGroup } from "../hooks/useGroup";
+import { switchToCompany } from "@/lib/activeCompany";
+import { maskCnpj } from "@/lib/contract";
 import {
   PLAN_TIERS,
   BILLING_PERIODS,
@@ -32,6 +37,13 @@ interface Props {
 export default function Paywall({ state, blocking = false, initialError = null }: Props) {
   const router = useRouter();
   const t = useTranslations("billing.paywall");
+  const tGrupos = useTranslations("grupos");
+
+  // Grupo econômico: se esta aba está numa empresa (CNPJ) do grupo, a assinatura
+  // exibida é a DELA — o cabeçalho deixa claro de qual empresa se trata.
+  const scope = useAccountScope();
+  const { overview } = useGroup(scope.uid, !scope.loading && scope.isOwner && !!scope.uid);
+  const company = scope.companyId ? overview?.companies.find((c) => c.companyId === scope.companyId) ?? null : null;
   const tPlans = useTranslations("plans");
   const locale = useLocale();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
@@ -81,7 +93,10 @@ export default function Paywall({ state, blocking = false, initialError = null }
   // Teste com cartão já validado: renovação viva, 1ª cobrança no fim do teste.
   const cardTrialActive = state.inTrial && state.autoRenews;
 
-  const titulo = state.comped
+  const empresaPendente = !!company && subscriptionKind({ ...company.subscription, isActive: state.isActive }) === "pending";
+  const titulo = empresaPendente
+    ? tGrupos("paywall.companyTitle", { name: companyLabel(company!, tGrupos("switcher.unnamed")) })
+    : state.comped
     ? t("titleComped")
     : state.cardTrialEligible
       ? t("titleCardTrial", { days: TRIAL_DAYS })
@@ -95,7 +110,9 @@ export default function Paywall({ state, blocking = false, initialError = null }
 
   const planTierId = state.plan ? getPlan(state.plan)?.tier : undefined;
   const planLabel = planTierId ? tPlans(`tier.${planTierId}.label`) : (state.plan ?? "");
-  const subtitulo = state.comped
+  const subtitulo = empresaPendente
+    ? tGrupos("paywall.companySub")
+    : state.comped
     ? t("subComped")
     : state.cardTrialEligible
       ? t("subCardTrial", { days: TRIAL_DAYS })
@@ -129,9 +146,30 @@ export default function Paywall({ state, blocking = false, initialError = null }
       style={{ background: "var(--db-bg)" }}
     >
       <div className="w-full max-w-3xl">
-        <div className="mb-6 text-lg font-extrabold tracking-tight" style={{ color: "var(--db-text)" }}>
-          Nexus<span style={{ color: "var(--brand-500)" }}>Fi</span>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-lg font-extrabold tracking-tight" style={{ color: "var(--db-text)" }}>
+            Nexus<span style={{ color: "var(--brand-500)" }}>Fi</span>
+          </div>
+          {/* Grupo econômico: quem tem várias empresas troca de CNPJ mesmo com este bloqueado. */}
+          <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
+            {company && (
+              <button
+                type="button"
+                onClick={() => switchToCompany(scope.uid, null)}
+                className="text-xs font-semibold underline underline-offset-2 cursor-pointer"
+                style={{ color: "var(--brand-500)" }}
+              >
+                {tGrupos("paywall.backToMain")}
+              </button>
+            )}
+            <CompanySwitcher variant="inline" />
+          </div>
         </div>
+        {company && (
+          <p className="mb-3 text-xs font-semibold" style={{ color: "var(--db-text-3)" }}>
+            {companyLabel(company, tGrupos("switcher.unnamed"))} · CNPJ {maskCnpj(company.cnpj)}
+          </p>
+        )}
 
         <div
           className="rounded-2xl p-7 mb-5"

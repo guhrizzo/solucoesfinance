@@ -1,0 +1,82 @@
+{
+  "switcher": {
+    "label": "Company",
+    "aria": "Switch company",
+    "main": "Main account",
+    "cnpj": "CNPJ {cnpj}",
+    "unnamed": "Unnamed company",
+    "inactiveMain": "Subscription inactive",
+    "pending": "Awaiting payment",
+    "expired": "Subscription inactive",
+    "inactiveHint": "Fix the subscription in Settings > Companies to get access.",
+    "manage": "Manage companies",
+    "switching": "Switching company…"
+  },
+  "prompt": {
+    "title": "Do you want to add other companies?",
+    "body": "If you manage more than one CNPJ, register them all here and switch between them with the same login. Each company has its own subscription and billing; the main account keeps track of everything in one place.",
+    "add": "Add companies",
+    "later": "Not now",
+    "laterHint": "No problem. You can register other companies anytime in Settings > Companies.",
+    "close": "Close",
+    "saveError": "Could not save your answer. Please try again."
+  },
+  "tab": {
+    "title": "Group companies",
+    "subtitle": "Register other CNPJs and switch between them with the same login. Each company has its own subscription and billing, and access is only granted after payment is confirmed.",
+    "loading": "Loading companies…",
+    "loadError": "Could not load the companies right now.",
+    "retry": "Try again",
+    "summary": "{active} of {total} companies with an active subscription",
+    "mainBadge": "Main",
+    "currentBadge": "You are here",
+    "noCompanies": "You have not registered other companies yet.",
+    "cnpj": "CNPJ",
+    "razaoSocial": "Legal name",
+    "nomeFantasia": "Trade name (optional)",
+    "status": {
+      "active": "Active",
+      "trialing": "On trial",
+      "pending": "Awaiting payment",
+      "expired": "Subscription expired",
+      "cancelled": "Renewal cancelled",
+      "comped": "Complimentary"
+    },
+    "plan": "{plan} plan",
+    "until": "Access until {date}",
+    "daysLeft": "{days, plural, =0 {Access ends today} one {1 day left} other {# days left}}",
+    "open": "Open",
+    "subscribe": "Subscribe now",
+    "manageSubscription": "Manage subscription",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Company updated.",
+    "archive": "Archive",
+    "archiveConfirm": "Archive {name}? It leaves the switcher and the panel, but its data and history are kept. You can reactivate it later.",
+    "archived": "Company archived.",
+    "archivedTitle": "Archived",
+    "restore": "Reactivate",
+    "restored": "Company reactivated.",
+    "addTitle": "Add companies",
+    "addHint": "A company only gets access after its subscription is paid. After registering, use “Subscribe now” to choose the plan.",
+    "addRow": "Add another CNPJ",
+    "removeRow": "Remove row",
+    "submit": "Register companies",
+    "submitting": "Registering…",
+    "created": "{count, plural, one {1 company registered.} other {# companies registered.}}",
+    "createdPay": "Now subscribe each company's plan to unlock access.",
+    "limit": "The group can have up to {max} companies.",
+    "errors": {
+      "cnpjInvalid": "Invalid CNPJ.",
+      "nameRequired": "Enter the legal name.",
+      "generic": "Could not complete right now. Please try again.",
+      "rowPrefix": "CNPJ {cnpj}: {message}"
+    }
+  },
+  "paywall": {
+    "companyTitle": "Activate the subscription for {name}",
+    "companySub": "This group company does not have an active subscription yet. Access is granted as soon as payment is confirmed. You can go back to the main account or another company using the switcher.",
+    "backToMain": "Back to the main account"
+  }
+}

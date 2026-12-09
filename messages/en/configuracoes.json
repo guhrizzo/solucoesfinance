@@ -8,7 +8,8 @@
     "feedbackAdmin": "Tickets",
     "analytics": "Analytics",
     "whatsapp": "WhatsApp",
-    "integracoes": "Integrations"
+    "integracoes": "Integrations",
+    "empresas": "Companies"
   },
   "perfil": {
     "fallbackUser": "User",

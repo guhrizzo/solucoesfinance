@@ -64,6 +64,37 @@ export interface AccountScope {
   isOwner: boolean;
   /** "all" pro dono; lista de categorias liberadas pro membro. */
   permissions: "all" | PermissionKey[];
+  /**
+   * Grupo econômico: uid do ninho da empresa (CNPJ) em que esta aba está
+   * trabalhando — igual a `ownerUid` — ou null/ausente na conta principal.
+   */
+  companyId?: string | null;
+}
+
+/**
+ * Valida (no Firestore, sob as regras de segurança) a empresa do grupo que esta
+ * aba selecionou. Devolve o ninho da empresa, ou null se não vale mais — aí a
+ * seleção é descartada e a aba volta pra conta principal. Só o login titular do
+ * grupo consegue ler o vínculo (firestore.rules), então membros e logins de
+ * outras contas sempre caem no null.
+ */
+export async function resolveActiveCompany(
+  db: import("firebase/firestore").Firestore,
+  uid: string
+): Promise<string | null> {
+  const { getActiveCompanyId, setActiveCompanyId } = await import("./activeCompany");
+  const companyId = getActiveCompanyId(uid);
+  if (!companyId) return null;
+  try {
+    const { doc, getDoc } = await import("firebase/firestore");
+    const snap = await getDoc(doc(db, "users", companyId, "profile", "groupLink"));
+    const link = snap.exists() ? snap.data() : null;
+    if (link && link.groupOwnerUid === uid && link.status === "active") return companyId;
+  } catch {
+    /* sem permissão / rede: trata como inválida */
+  }
+  setActiveCompanyId(uid, null);
+  return null;
 }
 
 /**
@@ -80,17 +111,28 @@ export async function resolveAccountScope(
 ): Promise<AccountScope> {
   const { doc, getDoc } = await import("firebase/firestore");
   const snap = await getDoc(doc(db, "users", uid, "profile", "access"));
+  let base: AccountScope;
   if (!snap.exists()) {
-    return { uid, ownerUid: uid, isOwner: true, permissions: "all" };
+    base = { uid, ownerUid: uid, isOwner: true, permissions: "all" };
+  } else {
+    const data = snap.data() as Partial<AccessDoc>;
+    const ownerUid = typeof data.ownerId === "string" && data.ownerId ? data.ownerId : uid;
+    base = {
+      uid,
+      ownerUid,
+      isOwner: ownerUid === uid,
+      permissions: Array.isArray(data.permissions) ? (data.permissions as PermissionKey[]) : [],
+    };
   }
-  const data = snap.data() as Partial<AccessDoc>;
-  const ownerUid = typeof data.ownerId === "string" && data.ownerId ? data.ownerId : uid;
-  return {
-    uid,
-    ownerUid,
-    isOwner: ownerUid === uid,
-    permissions: Array.isArray(data.permissions) ? (data.permissions as PermissionKey[]) : [],
-  };
+  // Cada página já troca uid → ownerUid aqui; é só este ponto que redireciona
+  // toda a leitura/escrita dela pra empresa selecionada do grupo.
+  if (base.isOwner && base.ownerUid === uid) {
+    const companyId = await resolveActiveCompany(db, uid);
+    if (companyId) {
+      return { uid, ownerUid: companyId, isOwner: true, permissions: "all", companyId };
+    }
+  }
+  return base;
 }
 
 export function hasPermission(scope: Pick<AccountScope, "isOwner" | "permissions">, key: PermissionKey): boolean {

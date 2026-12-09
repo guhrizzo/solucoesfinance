@@ -1,0 +1,82 @@
+{
+  "switcher": {
+    "label": "Empresa",
+    "aria": "Trocar de empresa",
+    "main": "Conta principal",
+    "cnpj": "CNPJ {cnpj}",
+    "unnamed": "Empresa sem nome",
+    "inactiveMain": "Assinatura inativa",
+    "pending": "Aguardando pagamento",
+    "expired": "Assinatura inativa",
+    "inactiveHint": "Regularize a assinatura em Configurações > Empresas para acessar.",
+    "manage": "Gerenciar empresas",
+    "switching": "Trocando de empresa…"
+  },
+  "prompt": {
+    "title": "Você quer adicionar outras empresas?",
+    "body": "Se você administra mais de um CNPJ, cadastre todos aqui e alterne entre eles com o mesmo login. Cada empresa tem a própria assinatura e cobrança; a conta principal acompanha tudo em um só lugar.",
+    "add": "Adicionar empresas",
+    "later": "Agora não",
+    "laterHint": "Sem problema. Você pode cadastrar outras empresas quando quiser em Configurações > Empresas.",
+    "close": "Fechar",
+    "saveError": "Não foi possível salvar sua resposta. Tente de novo."
+  },
+  "tab": {
+    "title": "Empresas do grupo",
+    "subtitle": "Cadastre outros CNPJs e alterne entre eles com o mesmo login. Cada empresa tem assinatura e cobrança próprias e só libera o acesso depois do pagamento confirmado.",
+    "loading": "Carregando empresas…",
+    "loadError": "Não foi possível carregar as empresas agora.",
+    "retry": "Tentar de novo",
+    "summary": "{active} de {total} empresas com assinatura ativa",
+    "mainBadge": "Principal",
+    "currentBadge": "Você está aqui",
+    "noCompanies": "Você ainda não cadastrou outras empresas.",
+    "cnpj": "CNPJ",
+    "razaoSocial": "Razão social",
+    "nomeFantasia": "Nome fantasia (opcional)",
+    "status": {
+      "active": "Ativa",
+      "trialing": "Em teste",
+      "pending": "Aguardando pagamento",
+      "expired": "Assinatura vencida",
+      "cancelled": "Renovação cancelada",
+      "comped": "Cortesia"
+    },
+    "plan": "Plano {plan}",
+    "until": "Acesso até {date}",
+    "daysLeft": "{days, plural, =0 {Acesso termina hoje} one {1 dia restante} other {# dias restantes}}",
+    "open": "Abrir",
+    "subscribe": "Assinar agora",
+    "manageSubscription": "Gerenciar assinatura",
+    "edit": "Editar",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "saved": "Empresa atualizada.",
+    "archive": "Arquivar",
+    "archiveConfirm": "Arquivar {name}? Ela sai do seletor e do painel, mas os dados e o histórico ficam guardados. Você pode reativá-la depois.",
+    "archived": "Empresa arquivada.",
+    "archivedTitle": "Arquivadas",
+    "restore": "Reativar",
+    "restored": "Empresa reativada.",
+    "addTitle": "Adicionar empresas",
+    "addHint": "A empresa só libera o acesso depois que a assinatura dela for paga. Depois de cadastrar, use “Assinar agora” para escolher o plano.",
+    "addRow": "Adicionar outro CNPJ",
+    "removeRow": "Remover linha",
+    "submit": "Cadastrar empresas",
+    "submitting": "Cadastrando…",
+    "created": "{count, plural, one {1 empresa cadastrada.} other {# empresas cadastradas.}}",
+    "createdPay": "Agora assine o plano de cada empresa para liberar o acesso.",
+    "limit": "O grupo pode ter até {max} empresas.",
+    "errors": {
+      "cnpjInvalid": "CNPJ inválido.",
+      "nameRequired": "Informe a razão social.",
+      "generic": "Não foi possível concluir agora. Tente de novo.",
+      "rowPrefix": "CNPJ {cnpj}: {message}"
+    }
+  },
+  "paywall": {
+    "companyTitle": "Ative a assinatura de {name}",
+    "companySub": "Esta empresa do grupo ainda não tem uma assinatura ativa. O acesso é liberado assim que o pagamento for confirmado. Você pode voltar à conta principal ou a outra empresa pelo seletor.",
+    "backToMain": "Voltar à conta principal"
+  }
+}

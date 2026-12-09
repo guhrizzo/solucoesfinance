@@ -1,0 +1,82 @@
+{
+  "switcher": {
+    "label": "Empresa",
+    "aria": "Cambiar de empresa",
+    "main": "Cuenta principal",
+    "cnpj": "CNPJ {cnpj}",
+    "unnamed": "Empresa sin nombre",
+    "inactiveMain": "Suscripción inactiva",
+    "pending": "Pendiente de pago",
+    "expired": "Suscripción inactiva",
+    "inactiveHint": "Regulariza la suscripción en Configuración > Empresas para acceder.",
+    "manage": "Gestionar empresas",
+    "switching": "Cambiando de empresa…"
+  },
+  "prompt": {
+    "title": "¿Quieres agregar otras empresas?",
+    "body": "Si administras más de un CNPJ, regístralos todos aquí y alterna entre ellos con el mismo inicio de sesión. Cada empresa tiene su propia suscripción y facturación; la cuenta principal sigue todo en un solo lugar.",
+    "add": "Agregar empresas",
+    "later": "Ahora no",
+    "laterHint": "Sin problema. Puedes registrar otras empresas cuando quieras en Configuración > Empresas.",
+    "close": "Cerrar",
+    "saveError": "No se pudo guardar tu respuesta. Inténtalo de nuevo."
+  },
+  "tab": {
+    "title": "Empresas del grupo",
+    "subtitle": "Registra otros CNPJ y alterna entre ellos con el mismo inicio de sesión. Cada empresa tiene suscripción y facturación propias, y el acceso solo se libera tras confirmar el pago.",
+    "loading": "Cargando empresas…",
+    "loadError": "No se pudieron cargar las empresas ahora.",
+    "retry": "Intentar de nuevo",
+    "summary": "{active} de {total} empresas con suscripción activa",
+    "mainBadge": "Principal",
+    "currentBadge": "Estás aquí",
+    "noCompanies": "Aún no registraste otras empresas.",
+    "cnpj": "CNPJ",
+    "razaoSocial": "Razón social",
+    "nomeFantasia": "Nombre comercial (opcional)",
+    "status": {
+      "active": "Activa",
+      "trialing": "En prueba",
+      "pending": "Pendiente de pago",
+      "expired": "Suscripción vencida",
+      "cancelled": "Renovación cancelada",
+      "comped": "Cortesía"
+    },
+    "plan": "Plan {plan}",
+    "until": "Acceso hasta {date}",
+    "daysLeft": "{days, plural, =0 {El acceso termina hoy} one {1 día restante} other {# días restantes}}",
+    "open": "Abrir",
+    "subscribe": "Suscribirse ahora",
+    "manageSubscription": "Gestionar suscripción",
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saved": "Empresa actualizada.",
+    "archive": "Archivar",
+    "archiveConfirm": "¿Archivar {name}? Sale del selector y del panel, pero los datos y el historial se conservan. Puedes reactivarla después.",
+    "archived": "Empresa archivada.",
+    "archivedTitle": "Archivadas",
+    "restore": "Reactivar",
+    "restored": "Empresa reactivada.",
+    "addTitle": "Agregar empresas",
+    "addHint": "La empresa solo obtiene acceso después de pagar su suscripción. Tras registrarla, usa “Suscribirse ahora” para elegir el plan.",
+    "addRow": "Agregar otro CNPJ",
+    "removeRow": "Quitar fila",
+    "submit": "Registrar empresas",
+    "submitting": "Registrando…",
+    "created": "{count, plural, one {1 empresa registrada.} other {# empresas registradas.}}",
+    "createdPay": "Ahora suscribe el plan de cada empresa para liberar el acceso.",
+    "limit": "El grupo puede tener hasta {max} empresas.",
+    "errors": {
+      "cnpjInvalid": "CNPJ inválido.",
+      "nameRequired": "Indica la razón social.",
+      "generic": "No se pudo completar ahora. Inténtalo de nuevo.",
+      "rowPrefix": "CNPJ {cnpj}: {message}"
+    }
+  },
+  "paywall": {
+    "companyTitle": "Activa la suscripción de {name}",
+    "companySub": "Esta empresa del grupo aún no tiene una suscripción activa. El acceso se libera apenas se confirme el pago. Puedes volver a la cuenta principal o a otra empresa con el selector.",
+    "backToMain": "Volver a la cuenta principal"
+  }
+}
