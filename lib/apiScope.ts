@@ -10,7 +10,21 @@
 
 import { getAdminAuth, getAdminDb } from "./firebaseAdmin";
 import { hasPermission, type PermissionKey } from "./accountScope";
-import { isSupremeAdminEmail } from "./compAccounts";
+import { isCompedEmail, isSupremeAdminEmail } from "./compAccounts";
+import { COMPANY_HEADER, COMPANY_ID_RE } from "./activeCompany";
+import { isCompanySubscriptionActive, resolveCompanyForLogin } from "./groups";
+
+/** Rotas que precisam funcionar mesmo com a assinatura da empresa inativa (pagar, gerir, reportar). */
+const BILLING_EXEMPT_PREFIXES = ["/api/billing/", "/api/groups", "/api/feedback"];
+
+function billingExempt(req: Request): boolean {
+  try {
+    const path = new URL(req.url).pathname;
+    return BILLING_EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : p + "/"));
+  } catch {
+    return false;
+  }
+}
 
 export interface ApiScope {
   /** uid do Firebase Auth de quem fez a requisição (do ID token). */
@@ -26,6 +40,13 @@ export interface ApiScope {
    * rate limit — vale pra conta dele, seja dono ou membro de outra conta.
    */
   isSupremeAdmin: boolean;
+  /**
+   * Grupo econômico: se a requisição está operando numa empresa (CNPJ) do grupo,
+   * `companyId` é o uid do ninho dela (= `ownerUid`) e `groupOwnerUid` é o login
+   * titular do grupo. Fora disso: null.
+   */
+  companyId: string | null;
+  groupOwnerUid: string | null;
 }
 
 export type ApiScopeResult = ApiScope | { error: string; status: number };
@@ -52,7 +73,8 @@ function bearerToken(req: Request): string | null {
  */
 export async function requireScope(
   req: Request,
-  need?: PermissionKey | PermissionKey[]
+  need?: PermissionKey | PermissionKey[],
+  opts: { ignoreCompany?: boolean } = {}
 ): Promise<ApiScopeResult> {
   const token = bearerToken(req);
   if (!token) return { error: "Não autenticado.", status: 401 };
@@ -81,7 +103,10 @@ export async function requireScope(
   let scope: ApiScope;
   if (!snap.exists) {
     // Sem doc de acesso → é dono da própria conta (acesso total).
-    scope = { uid, ownerUid: uid, isOwner: true, permissions: "all", email, isSupremeAdmin };
+    scope = {
+      uid, ownerUid: uid, isOwner: true, permissions: "all", email, isSupremeAdmin,
+      companyId: null, groupOwnerUid: null,
+    };
   } else {
     const data = (snap.data() ?? {}) as { ownerId?: string; permissions?: PermissionKey[] };
     const ownerUid = typeof data.ownerId === "string" && data.ownerId ? data.ownerId : uid;
@@ -92,6 +117,44 @@ export async function requireScope(
       permissions: Array.isArray(data.permissions) ? data.permissions : [],
       email,
       isSupremeAdmin,
+      companyId: null,
+      groupOwnerUid: null,
+    };
+  }
+
+  // ── Grupo econômico: o cliente pede uma empresa pelo header, o servidor decide ──
+  // O header é só um PEDIDO. Quem autoriza é o vínculo gravado pelo servidor
+  // (users/{companyId}/profile/groupLink): só o login titular do grupo entra, e
+  // só enquanto a empresa está ativa. Qualquer outra combinação → 403, nunca um
+  // retorno silencioso pros dados da conta principal (a pessoa acharia que está
+  // numa empresa e gravaria em outra).
+  const requested = opts.ignoreCompany ? "" : (req.headers.get(COMPANY_HEADER) ?? "").trim();
+  if (requested && requested !== scope.ownerUid) {
+    const denied = { error: "Empresa indisponível para este login.", status: 403 };
+    if (!COMPANY_ID_RE.test(requested)) return denied;
+    // Membros convidados e contas já dentro de outro ninho nunca trocam de empresa.
+    if (!scope.isOwner || scope.ownerUid !== uid) return denied;
+    const link = await resolveCompanyForLogin(db, uid, requested);
+    if (!link) return denied;
+
+    // Assinatura inativa trava SÓ esta empresa — e só o que não é cobrança/conta,
+    // pra ela poder contratar (/api/billing/**) e o grupo ser gerido (/api/groups).
+    // Adm supremo/cortesia nunca é limitado por plano (mesma regra de lib/scopeSubscription).
+    if (!billingExempt(req) && !scope.isSupremeAdmin && !isCompedEmail(email)) {
+      if (!(await isCompanySubscriptionActive(db, requested))) {
+        return {
+          error: "A assinatura desta empresa não está ativa. Regularize o pagamento para continuar.",
+          status: 402,
+        };
+      }
+    }
+    scope = {
+      ...scope,
+      ownerUid: requested,
+      isOwner: true,
+      permissions: "all",
+      companyId: requested,
+      groupOwnerUid: uid,
     };
   }
 

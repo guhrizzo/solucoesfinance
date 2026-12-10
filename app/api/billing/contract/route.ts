@@ -22,6 +22,7 @@ import {
   type ContractDoc,
 } from "@/lib/contract";
 import { buildContractPdf } from "@/lib/contractPdf";
+import { cnpjIndexPath, groupLinkPath } from "@/lib/groups";
 
 function contractHash(input: Parameters<typeof canonicalContractPayload>[0]): string {
   return createHash("sha256").update(canonicalContractPayload(input), "utf8").digest("hex");
@@ -120,6 +121,30 @@ export async function POST(request: Request) {
   }
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ error: "E-mail do responsável inválido." }, { status: 400 });
+  }
+
+  // Grupo econômico: o contrato de uma empresa só pode ser do CNPJ DELA, e um CNPJ
+  // que já é empresa de outro grupo não pode ser contratado por esta conta.
+  {
+    const db = await getAdminDb();
+    const digits = cnpj.replace(/\D/g, "");
+    if (scope.companyId) {
+      const link = await db.doc(groupLinkPath(scope.companyId)).get();
+      if (!link.exists || link.data()?.cnpj !== digits) {
+        return NextResponse.json(
+          { error: "O CNPJ do contrato precisa ser o desta empresa do grupo." },
+          { status: 400 }
+        );
+      }
+    } else {
+      const idx = await db.doc(cnpjIndexPath(digits)).get();
+      if (idx.exists && idx.data()?.nestUid !== scope.ownerUid) {
+        return NextResponse.json(
+          { error: "Este CNPJ já está cadastrado em outra conta." },
+          { status: 409 }
+        );
+      }
+    }
   }
 
   const now = Date.now();

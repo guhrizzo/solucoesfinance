@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { hasPermission as hasPermissionOf, type AccountScope, type PermissionKey } from "@/lib/accountScope";
+import {
+  hasPermission as hasPermissionOf,
+  resolveActiveCompany,
+  type AccountScope,
+  type PermissionKey,
+} from "@/lib/accountScope";
 
 export type { AccountScope, PermissionKey };
 export { hasPermissionOf as hasPermission };
@@ -35,6 +40,7 @@ export function useAccountScope(): ScopeState {
         ]);
         const { auth, db } = await getFirebase();
 
+        let revision = 0;
         unsubAuth = onAuthStateChanged(auth, (u) => {
           unsubAccess?.();
           if (!u) {
@@ -43,11 +49,24 @@ export function useAccountScope(): ScopeState {
           }
           unsubAccess = onSnapshot(
             doc(db, "users", u.uid, "profile", "access"),
-            (snap) => {
+            async (snap) => {
               if (!snap.exists()) {
-                setScope({ loading: false, uid: u.uid, ownerUid: u.uid, isOwner: true, permissions: "all" });
+                // Dono da conta: se esta aba está numa empresa do grupo, o escopo é o da
+                // empresa. Enquanto valida, segue "loading" pra nenhuma tela ler o ninho errado.
+                const mine = ++revision;
+                const companyId = await resolveActiveCompany(db, u.uid);
+                if (mine !== revision) return;
+                setScope({
+                  loading: false,
+                  uid: u.uid,
+                  ownerUid: companyId ?? u.uid,
+                  isOwner: true,
+                  permissions: "all",
+                  companyId,
+                });
                 return;
               }
+              revision++;
               const data = snap.data();
               const ownerUid = typeof data.ownerId === "string" && data.ownerId ? data.ownerId : u.uid;
               setScope({

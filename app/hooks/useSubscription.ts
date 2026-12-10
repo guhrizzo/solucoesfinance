@@ -152,6 +152,13 @@ export function useSubscription(): State {
           } catch {
             /* trata como dono */
           }
+          // Grupo econômico: dono do login com uma empresa selecionada escuta a
+          // assinatura DELA (cada CNPJ tem a sua), não a da conta principal.
+          if (isOwner && ownerUid === u.uid) {
+            const { resolveActiveCompany } = await import("@/lib/accountScope");
+            const companyId = await resolveActiveCompany(db, u.uid);
+            if (companyId) ownerUid = companyId;
+          }
           if (!isCurrent()) return;
 
           // 2. Escuta o doc de billing do dono, ao vivo.

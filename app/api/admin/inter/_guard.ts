@@ -59,6 +59,8 @@ async function clienteTemPro(uid: string, email: string | null, emailVerified?: 
     permissions: "all",
     email,
     isSupremeAdmin: isSupremeAdminEmail(email, emailVerified),
+    companyId: null,
+    groupOwnerUid: null,
   });
   return isProAccess(state);
 }

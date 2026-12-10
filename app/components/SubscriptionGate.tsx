@@ -8,6 +8,7 @@ import { useSubscription } from "../hooks/useSubscription";
 import { subscriptionGateView } from "@/lib/billing";
 import { PageLoader } from "./ui";
 import Paywall from "./Paywall";
+import GroupOnboardingPrompt from "./GroupOnboardingPrompt";
 
 // Rotas internas onde o hook de assinatura roda (banner de trial + bloqueio).
 const INTERNAL_PREFIXES = [
@@ -54,6 +55,10 @@ function Chrome({ pathname, children }: { pathname: string; children: React.Reac
     <>
       {!sub.loading && !sub.signedOut && sub.status === "trialing" && <TrialBanner sub={sub} />}
       {children}
+      {/* Pergunta única do grupo econômico — só depois que o app já está liberado. */}
+      {!sub.loading && !sub.signedOut && sub.isActive && sub.isOwner && pathname !== "/assinatura" && (
+        <GroupOnboardingPrompt ready />
+      )}
     </>
   );
 }

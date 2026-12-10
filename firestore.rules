@@ -34,10 +34,23 @@ service cloud.firestore {
         : uid;
     }
 
-    // true se o login atual é o dono `ownerId` ou um membro da conta dele.
+    // Grupo econômico (lib/groups.ts): cada CNPJ adicional é um ninho próprio
+    // (users/{companyUid}) com um vínculo profile/groupLink gravado SÓ pelo
+    // servidor. true se o login atual é o titular do grupo desse ninho E a
+    // empresa está ativa. Membros convidados do titular NÃO herdam o grupo.
+    function isGroupOwnerOf(nestId) {
+      return exists(/databases/$(database)/documents/users/$(nestId)/profile/groupLink)
+        && get(/databases/$(database)/documents/users/$(nestId)/profile/groupLink).data.groupOwnerUid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(nestId)/profile/groupLink).data.status == 'active';
+    }
+
+    // true se o login atual é o dono `ownerId`, um membro da conta dele, ou o
+    // titular do grupo econômico a que `ownerId` (uma empresa) pertence.
     function inAccount(ownerId) {
       return signedIn()
-        && (request.auth.uid == ownerId || accountOwnerOf(request.auth.uid) == ownerId);
+        && (request.auth.uid == ownerId
+            || accountOwnerOf(request.auth.uid) == ownerId
+            || isGroupOwnerOf(ownerId));
     }
 
     match /users/{userId} {
@@ -57,6 +70,15 @@ service cloud.firestore {
       // outra conta.
       match /profile/access {
         allow read: if signedIn() && request.auth.uid == userId;
+        allow write: if false;
+      }
+
+      // profile/groupLink — vínculo da empresa com o grupo econômico (quem é o
+      // titular, CNPJ, ativa/arquivada). Gravado SOMENTE pelo Admin SDK
+      // (/api/groups): se o client escrevesse, qualquer um se declararia
+      // titular de um ninho alheio. O titular LÊ (pro app validar a seleção).
+      match /profile/groupLink {
+        allow read: if inAccount(userId);
         allow write: if false;
       }
 
@@ -82,7 +104,7 @@ service cloud.firestore {
       // (regras do Firestore são OR entre os matches que casam).
       match /profile/{doc} {
         allow read, write: if doc != 'access' && doc != 'billing'
-          && doc != 'interStatus' && inAccount(userId);
+          && doc != 'interStatus' && doc != 'groupLink' && inAccount(userId);
       }
 
       // contracts — contrato de prestação de serviços aceito no checkout.
@@ -204,6 +226,7 @@ service cloud.firestore {
           && collection != 'purchaseOrders'
           && collection != 'comprasNotifications'
           && collection != 'counters'
+          && collection != 'groupCompanies'
           && collection != 'interPendentes'
           && collection != 'boletos'
           && collection != 'receivables'
@@ -285,6 +308,11 @@ service cloud.firestore {
     // supplierPortalUsers/{uid}/links/* (vínculo login ↔ fornecedor) são lidos
     // e escritos SOMENTE pelo Admin SDK (app/api/compras/**). Caem no
     // fallback de negação abaixo — nem o próprio fornecedor lê direto.
+
+    // cnpjIndex/{14 dígitos} — trava de CNPJ único entre contas/grupos. Só o
+    // Admin SDK (/api/groups) lê e escreve; users/{uid}/groupCompanies (lista do
+    // painel do grupo) idem — cai na exclusão do bloco genérico do ninho.
+    // Ambos caem no fallback de negação abaixo.
 
     // Fallback: nega o que não foi liberado acima.
     match /{document=**} {

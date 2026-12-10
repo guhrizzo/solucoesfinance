@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { User as UserIcon, Palette, MessageSquarePlus, Inbox, BarChart3, MessageCircle, Plug } from "lucide-react";
+import { User as UserIcon, Palette, MessageSquarePlus, Inbox, BarChart3, MessageCircle, Plug, Building2 } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import { PageLoader } from "@/app/components/ui";
 import { useToast } from "@/app/components/useToast";
@@ -21,6 +21,7 @@ import FeedbackAdminTab from "./FeedbackAdminTab";
 import AnalyticsAdminTab from "./AnalyticsAdminTab";
 import WhatsAppTab from "./WhatsAppTab";
 import IntegracoesTab from "./IntegracoesTab";
+import EmpresasTab from "./EmpresasTab";
 import AdminConectarCliente from "./AdminConectarCliente";
 
 interface AuthUser {
@@ -30,7 +31,7 @@ interface AuthUser {
   displayName: string | null;
 }
 
-type TabId = "perfil" | "aparencia" | "whatsapp" | "integracoes" | "feedback" | "feedbackAdmin" | "analytics";
+type TabId = "perfil" | "aparencia" | "whatsapp" | "integracoes" | "empresas" | "feedback" | "feedbackAdmin" | "analytics";
 
 const BASE_TABS: { id: TabId; icon: React.ElementType }[] = [
   { id: "perfil", icon: UserIcon },
@@ -41,6 +42,9 @@ const BASE_TABS: { id: TabId; icon: React.ElementType }[] = [
 
 // Integrações: só o dono da conta (membros nunca veem). Quem não é Pro vê o aviso de plano no cartão do banco.
 const INTEGRACOES_TAB: { id: TabId; icon: React.ElementType } = { id: "integracoes", icon: Plug };
+
+// Empresas (grupo econômico): só o titular da conta — membros convidados nunca veem.
+const EMPRESAS_TAB: { id: TabId; icon: React.ElementType } = { id: "empresas", icon: Building2 };
 
 const ADMIN_TABS: { id: TabId; icon: React.ElementType }[] = [
   { id: "feedbackAdmin", icon: Inbox },
@@ -62,7 +66,7 @@ export default function ConfiguracoesPage() {
   // Só aparece depois que o escopo carregou e confirmou que é o dono.
   const showIntegracoes = !scope.loading && scope.isOwner && !!scope.ownerUid && !sub.loading;
   const tabs = useMemo(() => {
-    const base = showIntegracoes ? [...BASE_TABS, INTEGRACOES_TAB] : BASE_TABS;
+    const base = showIntegracoes ? [...BASE_TABS, INTEGRACOES_TAB, EMPRESAS_TAB] : BASE_TABS;
     return isAdmin ? [...base, ...ADMIN_TABS] : base;
   }, [isAdmin, showIntegracoes]);
 
@@ -72,12 +76,14 @@ export default function ConfiguracoesPage() {
   useEffect(() => {
     if (returnHandled || !showIntegracoes) return;
     setReturnHandled(true);
-    if (new URLSearchParams(window.location.search).has("integration")) setTab("integracoes");
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("integration")) setTab("integracoes");
+    else if (params.get("tab") === "empresas") setTab("empresas");
   }, [returnHandled, showIntegracoes]);
 
   // Aba some (ex.: escopo mudou): volta para o Perfil.
   useEffect(() => {
-    if (tab === "integracoes" && !showIntegracoes) setTab("perfil");
+    if ((tab === "integracoes" || tab === "empresas") && !showIntegracoes) setTab("perfil");
   }, [tab, showIntegracoes]);
 
   const activePath = "/configuracoes";
@@ -169,6 +175,14 @@ export default function ConfiguracoesPage() {
             <IntegracoesTab ownerUid={scope.ownerUid} isPro={isPro} isAdmin={isAdmin}
               showToast={showToast}
               adminSlot={isAdmin ? <AdminConectarCliente showToast={showToast} /> : undefined}
+            />
+          )}
+          {tab === "empresas" && showIntegracoes && (
+            <EmpresasTab
+              uid={scope.uid}
+              currentCompanyId={scope.companyId ?? null}
+              showToast={showToast}
+              justCreated={typeof window !== "undefined" && new URLSearchParams(window.location.search).has("novas")}
             />
           )}
           {tab === "feedback" && <FeedbackTab showToast={showToast} />}
