@@ -21,17 +21,38 @@ import {
   isValidCpf,
   maskCnpj,
   maskCpf,
+  maskCep,
+  maskPhone,
+  isValidPhone,
+  isUf,
+  formatEnderecoLinha,
+  CONTRACT_LIMITS,
+  type ContractEnderecoDetalhado,
   type TaxRegime,
 } from "@/lib/contract";
+import { UFS } from "@/lib/compras/types";
 import { renderContractText, nexusfiEnderecoLinha, NEXUSFI_PARTY } from "@/lib/contractText";
 
 interface Company {
   razaoSocial: string;
   cnpj: string;
   endereco: string;
+  telefone: string;
 }
 
-const EMPTY: Company = { razaoSocial: "", cnpj: "", endereco: "" };
+const EMPTY: Company = { razaoSocial: "", cnpj: "", endereco: "", telefone: "" };
+
+const EMPTY_ADDR: ContractEnderecoDetalhado = {
+  cep: "",
+  logradouro: "",
+  numero: "",
+  complemento: "",
+  bairro: "",
+  cidade: "",
+  uf: "",
+};
+
+type CepLookup = "idle" | "loading" | "found" | "notFound" | "error";
 
 export default function ContratoPage() {
   return (
@@ -59,7 +80,9 @@ function Contrato() {
   const [razaoSocial, setRazaoSocial] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [regime, setRegime] = useState<TaxRegime | "">("");
-  const [endereco, setEndereco] = useState("");
+  const [addr, setAddr] = useState<ContractEnderecoDetalhado>(EMPTY_ADDR);
+  const [telefone, setTelefone] = useState("");
+  const [cepLookup, setCepLookup] = useState<CepLookup>("idle");
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
@@ -70,6 +93,10 @@ function Contrato() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const redirected = useRef(false);
+  const lastCepLookup = useRef("");
+
+  const setAddrField = (k: keyof ContractEnderecoDetalhado, v: string) =>
+    setAddr((a) => ({ ...a, [k]: v }));
 
   // Plano inválido → volta pra assinatura.
   useEffect(() => {
@@ -110,6 +137,8 @@ function Contrato() {
     let cancelled = false;
     (async () => {
       let company: Company = EMPTY;
+      let lastAddr: ContractEnderecoDetalhado | null = null;
+      let lastPhone = "";
       try {
         const { getFirebase } = await import("@/lib/firebase");
         const { doc, getDoc } = await import("firebase/firestore");
@@ -122,7 +151,28 @@ function Contrato() {
             razaoSocial: d.razaoSocial ?? d.nomeFantasia ?? "",
             cnpj: d.cnpj ?? "",
             endereco: d.endereco ?? "",
+            telefone: d.telefone ?? d.whatsapp ?? "",
           };
+        }
+      } catch {
+        /* prefill é best-effort */
+      }
+      // Contrato anterior com endereço estruturado (ex.: nova tentativa após
+      // falha no pagamento) — reaproveita endereço e telefone.
+      try {
+        const { getFirebase } = await import("@/lib/firebase");
+        const { collection, getDocs, orderBy, query, limit } = await import("firebase/firestore");
+        const { db } = await getFirebase();
+        const snaps = await getDocs(
+          query(collection(db, "users", user.uid, "contracts"), orderBy("createdAt", "desc"), limit(5))
+        );
+        for (const s of snaps.docs) {
+          const c = s.data()?.contratante;
+          if (c?.enderecoDetalhado) {
+            lastAddr = { ...EMPTY_ADDR, ...c.enderecoDetalhado };
+            lastPhone = c.telefone ?? "";
+            break;
+          }
         }
       } catch {
         /* prefill é best-effort */
@@ -131,7 +181,16 @@ function Contrato() {
       setRazaoSocial((v) => v || company.razaoSocial);
       // Configurações aceita CPF ou CNPJ; o contrato só pré-preenche CNPJ.
       setCnpj((v) => v || (company.cnpj.replace(/\D/g, "").length === 14 ? maskCnpj(company.cnpj) : ""));
-      setEndereco((v) => v || company.endereco);
+      if (lastAddr) {
+        lastCepLookup.current = lastAddr.cep.replace(/\D/g, "");
+        setAddr((a) => (a.cep ? a : lastAddr!));
+      } else {
+        // Endereço da empresa é texto livre: só dá pra aproveitar o CEP (a busca
+        // automática completa rua/bairro/cidade/UF).
+        const cepMatch = company.endereco.match(/\b(\d{5})-?(\d{3})\b/);
+        if (cepMatch) setAddr((a) => (a.cep ? a : { ...a, cep: maskCep(cepMatch[1] + cepMatch[2]) }));
+      }
+      setTelefone((v) => v || maskPhone(lastPhone || company.telefone));
       setNome((v) => v || user.displayName || "");
       setEmail((v) => v || user.email || "");
       setPrefillDone(true);
@@ -140,6 +199,51 @@ function Contrato() {
       cancelled = true;
     };
   }, [prefillDone, authLoading, sub.loading, user]);
+
+  // CEP completo → busca rua/bairro/cidade/UF no ViaCEP. Se falhar, a pessoa
+  // digita à mão (os campos continuam editáveis).
+  const cepDigits = addr.cep.replace(/\D/g, "");
+  useEffect(() => {
+    if (cepDigits.length !== 8) {
+      setCepLookup("idle");
+      lastCepLookup.current = "";
+      return;
+    }
+    if (lastCepLookup.current === cepDigits) return;
+    lastCepLookup.current = cepDigits;
+    const ctrl = new AbortController();
+    setCepLookup("loading");
+    (async () => {
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`, { signal: ctrl.signal });
+        const d = await res.json();
+        if (!res.ok || d?.erro) {
+          setCepLookup("notFound");
+          return;
+        }
+        setAddr((a) => ({
+          ...a,
+          logradouro: d.logradouro || a.logradouro,
+          bairro: d.bairro || a.bairro,
+          cidade: d.localidade || a.cidade,
+          uf: d.uf || a.uf,
+        }));
+        setCepLookup("found");
+      } catch {
+        if (!ctrl.signal.aborted) setCepLookup("error");
+      }
+    })();
+    return () => ctrl.abort();
+  }, [cepDigits]);
+
+  const addrValido =
+    cepDigits.length === 8 &&
+    addr.logradouro.trim().length > 1 &&
+    !!addr.numero.trim() &&
+    addr.bairro.trim().length > 1 &&
+    addr.cidade.trim().length > 1 &&
+    isUf(addr.uf);
+  const endereco = addrValido ? formatEnderecoLinha(addr) : "";
 
   const rendered = useMemo(() => {
     if (!plan) return null;
@@ -167,7 +271,8 @@ function Contrato() {
     razaoSocial.trim().length > 1 &&
     isValidCnpj(cnpj) &&
     !!regime &&
-    endereco.trim().length > 3 &&
+    addrValido &&
+    isValidPhone(telefone) &&
     nome.trim().length > 2 &&
     isValidCpf(cpf) &&
     EMAIL_RE.test(email.trim().toLowerCase()) &&
@@ -188,7 +293,8 @@ function Contrato() {
           razaoSocial: razaoSocial.trim(),
           cnpj,
           regimeTributario: regime,
-          endereco: endereco.trim(),
+          enderecoDetalhado: addr,
+          telefone,
           nome: nome.trim(),
           cpf,
           email: email.trim().toLowerCase(),
@@ -306,16 +412,138 @@ function Contrato() {
                 </div>
               </div>
 
+              <div className="pt-1">
+                <h3 className="text-xs font-bold" style={{ color: "var(--db-text)" }}>
+                  {t("companyAddress")}
+                </h3>
+                <p className="text-[11px] mt-0.5" style={{ color: "var(--db-text-3)" }}>
+                  {t("addressHint")}
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelCls} style={labelStyle}>{t("cep")}</label>
+                  <div className="relative">
+                    <input
+                      className={`${fieldCls} mono`}
+                      style={{
+                        ...fieldStyle,
+                        borderColor:
+                          addr.cep && cepDigits.length !== 8 ? "var(--danger)" : "var(--db-border)",
+                      }}
+                      value={addr.cep}
+                      onChange={(e) => setAddrField("cep", maskCep(e.target.value))}
+                      placeholder="00000-000"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                    />
+                    {cepLookup === "loading" && (
+                      <Loader2
+                        size={14}
+                        className="animate-spin absolute right-3 top-1/2 -translate-y-1/2"
+                        style={{ color: "var(--db-text-3)" }}
+                        aria-label={t("cepSearching")}
+                      />
+                    )}
+                  </div>
+                  {(cepLookup === "notFound" || cepLookup === "error") && (
+                    <p className="text-[11px] mt-1" style={{ color: "var(--db-text-3)" }}>
+                      {t(cepLookup === "notFound" ? "cepNotFound" : "cepLookupFailed")}
+                    </p>
+                  )}
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelCls} style={labelStyle}>{t("street")}</label>
+                  <input
+                    className={fieldCls}
+                    style={fieldStyle}
+                    value={addr.logradouro}
+                    onChange={(e) => setAddrField("logradouro", e.target.value)}
+                    placeholder={t("streetPlaceholder")}
+                    maxLength={CONTRACT_LIMITS.logradouro}
+                    autoComplete="address-line1"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelCls} style={labelStyle}>{t("number")}</label>
+                  <input
+                    className={fieldCls}
+                    style={fieldStyle}
+                    value={addr.numero}
+                    onChange={(e) => setAddrField("numero", e.target.value)}
+                    placeholder={t("numberPlaceholder")}
+                    maxLength={CONTRACT_LIMITS.numero}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelCls} style={labelStyle}>{t("complement")}</label>
+                  <input
+                    className={fieldCls}
+                    style={fieldStyle}
+                    value={addr.complemento}
+                    onChange={(e) => setAddrField("complemento", e.target.value)}
+                    placeholder={t("complementPlaceholder")}
+                    maxLength={CONTRACT_LIMITS.complemento}
+                    autoComplete="address-line2"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelCls} style={labelStyle}>{t("district")}</label>
+                  <input
+                    className={fieldCls}
+                    style={fieldStyle}
+                    value={addr.bairro}
+                    onChange={(e) => setAddrField("bairro", e.target.value)}
+                    maxLength={CONTRACT_LIMITS.bairro}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls} style={labelStyle}>{t("city")}</label>
+                  <input
+                    className={fieldCls}
+                    style={fieldStyle}
+                    value={addr.cidade}
+                    onChange={(e) => setAddrField("cidade", e.target.value)}
+                    maxLength={CONTRACT_LIMITS.cidade}
+                    autoComplete="address-level2"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls} style={labelStyle}>{t("state")}</label>
+                  <Select<string>
+                    value={addr.uf}
+                    onChange={(v) => setAddrField("uf", v)}
+                    placeholder={t("selectPlaceholder")}
+                    aria-label={t("state")}
+                    options={UFS.map((u) => ({ value: u, label: u }))}
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className={labelCls} style={labelStyle}>{t("companyAddress")}</label>
+                <label className={labelCls} style={labelStyle}>{t("phone")}</label>
                 <input
-                  className={fieldCls}
-                  style={fieldStyle}
-                  value={endereco}
-                  onChange={(e) => setEndereco(e.target.value)}
-                  placeholder={t("addressPlaceholder")}
-                  maxLength={240}
+                  className={`${fieldCls} mono`}
+                  style={{
+                    ...fieldStyle,
+                    borderColor: telefone && !isValidPhone(telefone) ? "var(--danger)" : "var(--db-border)",
+                  }}
+                  value={telefone}
+                  onChange={(e) => setTelefone(maskPhone(e.target.value))}
+                  placeholder="(00) 00000-0000"
+                  inputMode="tel"
+                  autoComplete="tel"
                 />
+                <p className="text-[11px] mt-1" style={{ color: "var(--db-text-3)" }}>
+                  {t("phoneHint")}
+                </p>
               </div>
 
               <div className="pt-1">

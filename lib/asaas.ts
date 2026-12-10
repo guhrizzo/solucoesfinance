@@ -77,19 +77,51 @@ export interface AsaasCustomerInput {
   /** CPF ou CNPJ (só dígitos ou mascarado — o Asaas aceita ambos). */
   cpfCnpj: string;
   externalReference?: string;
+  /**
+   * Telefone com DDD (mascarado ou só dígitos). 11 dígitos → `mobilePhone`;
+   * 10 dígitos (fixo) → `phone`. O Asaas Checkout exige telefone no cliente.
+   */
+  phone?: string;
+  /** Endereço completo — o Asaas Checkout exige no cliente (cidade/UF ele deriva do CEP). */
+  address?: {
+    postalCode: string;
+    /** Logradouro. */
+    street: string;
+    number: string;
+    complement?: string;
+    /** Bairro (`province` na API). */
+    district: string;
+  };
+}
+
+/** Corpo do POST /customers (doc: docs.asaas.com/reference/criar-novo-cliente). */
+export function customerPayload(input: AsaasCustomerInput): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    name: input.name,
+    email: input.email,
+    cpfCnpj: input.cpfCnpj.replace(/\D/g, ""),
+    externalReference: input.externalReference,
+    // Quem manda os e-mails de cobrança é o próprio Asaas (boleto/fatura).
+    notificationDisabled: false,
+  };
+  const phone = (input.phone || "").replace(/\D/g, "");
+  if (phone.length === 11) body.mobilePhone = phone;
+  else if (phone.length === 10) body.phone = phone;
+  if (input.address) {
+    // A API não aceita cidade/UF no corpo: o Asaas preenche pelo postalCode.
+    body.postalCode = input.address.postalCode.replace(/\D/g, "");
+    body.address = input.address.street;
+    body.addressNumber = input.address.number;
+    if (input.address.complement) body.complement = input.address.complement;
+    body.province = input.address.district;
+  }
+  return body;
 }
 
 export async function createCustomer(input: AsaasCustomerInput): Promise<{ id: string }> {
   const data = await asaasFetch("/customers", {
     method: "POST",
-    body: JSON.stringify({
-      name: input.name,
-      email: input.email,
-      cpfCnpj: input.cpfCnpj.replace(/\D/g, ""),
-      externalReference: input.externalReference,
-      // Quem manda os e-mails de cobrança é o próprio Asaas (boleto/fatura).
-      notificationDisabled: false,
-    }),
+    body: JSON.stringify(customerPayload(input)),
   });
   if (!data?.id) throw new Error("Asaas criou o cliente mas não devolveu o id.");
   return { id: String(data.id) };
