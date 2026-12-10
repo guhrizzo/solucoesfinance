@@ -46,7 +46,7 @@ export default function IntegracoesTab({
           <h2 className="text-sm font-bold" style={{ color: "var(--db-text)" }}>{t("banksTitle")}</h2>
           <p className="text-xs mt-0.5" style={{ color: "var(--cf-text-3)" }}>{t("banksDesc")}</p>
         </div>
-        <BancosPagamentosSection ownerUid={ownerUid} isPro={isPro} />
+        <BancosPagamentosSection ownerUid={ownerUid} isPro={isPro} isAdmin={isAdmin} />
       </section>
 
       {isAdmin && adminSlot && (

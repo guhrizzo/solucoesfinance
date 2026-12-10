@@ -14,13 +14,23 @@ import { Card, Pill } from "@/app/components/ui";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { InterStatus } from "@/lib/interTypes";
 import { boletosEstado } from "@/lib/interBoletosEstado";
+import StonePilotCard from "./StonePilotCard";
+import StoneReconciliationCard from "./StoneReconciliationCard";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Instituições planejadas: cartões "Em breve", sem ação.
 export const INSTITUICOES_EM_BREVE = ["pagbank", "mercadopago", "stone", "cielo"] as const;
 
-export default function BancosPagamentosSection({ ownerUid, isPro }: { ownerUid: string; isPro: boolean }) {
+export default function BancosPagamentosSection({
+  ownerUid,
+  isPro,
+  isAdmin,
+}: {
+  ownerUid: string;
+  isPro: boolean;
+  isAdmin: boolean;
+}) {
   const t = useTranslations("configuracoes.integracoes");
   const locale = useLocale();
   const [status, setStatus] = useState<InterStatus | null>(null);
@@ -177,14 +187,21 @@ export default function BancosPagamentosSection({ ownerUid, isPro }: { ownerUid:
     <div className="space-y-4">
       <Card padding="lg">{interCard()}</Card>
 
-      {/* Instituições planejadas: sem ação. */}
+      {isAdmin && <StoneReconciliationCard key={ownerUid} />}
+
       <div className="grid gap-3 sm:grid-cols-2">
-        {INSTITUICOES_EM_BREVE.map((id) => (
-          <Card key={id} padding="md" className="flex items-center justify-between gap-2 opacity-70">
-            <span className="text-sm font-semibold" style={{ color: "var(--db-text)" }}>{t(`institutions.${id}`)}</span>
-            <Pill tone="muted">{t("soonBadge")}</Pill>
-          </Card>
-        ))}
+        {INSTITUICOES_EM_BREVE.map((id) => {
+          const placeholder = (
+            <Card key={id} padding="md" className="flex items-center justify-between gap-2 opacity-70">
+              <span className="text-sm font-semibold" style={{ color: "var(--db-text)" }}>{t(`institutions.${id}`)}</span>
+              <Pill tone="muted">{t("soonBadge")}</Pill>
+            </Card>
+          );
+
+          return id === "stone" && isAdmin
+            ? <StonePilotCard key={ownerUid} fallback={placeholder} />
+            : placeholder;
+        })}
       </div>
     </div>
   );
