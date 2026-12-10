@@ -20,6 +20,7 @@ import {
   listSubscriptionPayments,
   todayBR,
   type AsaasBillingType,
+  type AsaasCustomerInput,
 } from "@/lib/asaas";
 import { freshBillingDoc, isCardTrialEligible, type BillingDoc } from "@/lib/billing";
 import { TRIAL_DAYS } from "@/lib/billingPlans";
@@ -43,6 +44,43 @@ import {
 // devolve { url } da fatura hospedada; sem ela, cai no link avulso da
 // InfinitePay. O externalReference/`order_nsu` carrega ownerUid+plano+contrato
 // e volta intacto no webhook/redirect.
+
+// O Asaas exige telefone + endereço completo no cliente (sem isso o Checkout
+// recusa: "O campo phone/address/... deve existir para o customer informado").
+// Contratos aceitos antes de 2026-12 só têm o endereço em texto livre.
+const OLD_CONTRACT_ERROR =
+  "Precisamos do endereço completo e do telefone da empresa para o pagamento. Refaça o aceite do contrato.";
+
+function hasAsaasContact(contract: ContractDoc): boolean {
+  const a = contract.contratante.enderecoDetalhado;
+  return !!(
+    a &&
+    a.cep?.replace(/\D/g, "").length === 8 &&
+    a.logradouro &&
+    a.numero &&
+    a.bairro &&
+    contract.contratante.telefone &&
+    [10, 11].includes(contract.contratante.telefone.replace(/\D/g, "").length)
+  );
+}
+
+function asaasCustomerInput(contract: ContractDoc, cnpjDigits: string, ownerUid: string): AsaasCustomerInput {
+  const a = contract.contratante.enderecoDetalhado!;
+  return {
+    name: contract.contratante.razaoSocial,
+    email: contract.signatario.email,
+    cpfCnpj: cnpjDigits,
+    externalReference: ownerUid,
+    phone: contract.contratante.telefone,
+    address: {
+      postalCode: a.cep,
+      street: a.logradouro,
+      number: a.numero,
+      complement: a.complemento || undefined,
+      district: a.bairro,
+    },
+  };
+}
 
 function appUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
@@ -146,6 +184,9 @@ export async function POST(request: Request) {
     if (cnpjDigits.length !== 14) {
       return NextResponse.json({ error: "CNPJ do contrato inválido. Refaça o aceite." }, { status: 400 });
     }
+    if (!hasAsaasContact(contract)) {
+      return NextResponse.json({ error: OLD_CONTRACT_ERROR, redoContract: true }, { status: 400 });
+    }
     try {
       const billingRef = db.doc(`users/${scope.ownerUid}/profile/billing`);
       const billingSnap = await billingRef.get();
@@ -173,12 +214,7 @@ export async function POST(request: Request) {
       }
 
       const orderNsu = buildOrderNsu(scope.ownerUid, plan.id, cid);
-      const asaasCustomer = await createCustomer({
-        name: contract.contratante.razaoSocial,
-        email: contract.signatario.email,
-        cpfCnpj: cnpjDigits,
-        externalReference: scope.ownerUid,
-      });
+      const asaasCustomer = await createCustomer(asaasCustomerInput(contract, cnpjDigits, scope.ownerUid));
       const now = Date.now();
       const firstDueDate = todayBR(now + TRIAL_DAYS * 24 * 60 * 60 * 1000);
 
@@ -254,6 +290,9 @@ export async function POST(request: Request) {
     if (cnpjDigits.length !== 14) {
       return NextResponse.json({ error: "CNPJ do contrato inválido. Refaça o aceite." }, { status: 400 });
     }
+    if (!hasAsaasContact(contract)) {
+      return NextResponse.json({ error: OLD_CONTRACT_ERROR, redoContract: true }, { status: 400 });
+    }
 
     try {
       const billingRef = db.doc(`users/${scope.ownerUid}/profile/billing`);
@@ -280,12 +319,7 @@ export async function POST(request: Request) {
       }
 
       const orderNsu = buildOrderNsu(scope.ownerUid, plan.id, cid);
-      const customer = await createCustomer({
-        name: contract.contratante.razaoSocial,
-        email: contract.signatario.email,
-        cpfCnpj: cnpjDigits,
-        externalReference: scope.ownerUid,
-      });
+      const customer = await createCustomer(asaasCustomerInput(contract, cnpjDigits, scope.ownerUid));
       const today = todayBR();
       // Boleto: 3 dias de prazo na 1ª cobrança. Cartão: cobra já.
       const dueDate = billingType === "BOLETO" ? todayBR(Date.now() + 3 * 24 * 60 * 60 * 1000) : today;

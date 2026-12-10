@@ -19,6 +19,8 @@ import {
   isValidCpf,
   maskCnpj,
   maskCpf,
+  parseContratanteContato,
+  type ContractAddressError,
   type ContractDoc,
 } from "@/lib/contract";
 import { buildContractPdf } from "@/lib/contractPdf";
@@ -29,7 +31,12 @@ function contractHash(input: Parameters<typeof canonicalContractPayload>[0]): st
 }
 
 // POST /api/billing/contract
-//   body: { planId, razaoSocial, cnpj, regimeTributario, endereco, nome, cpf, email, trial? }
+//   body: { planId, razaoSocial, cnpj, regimeTributario,
+//           enderecoDetalhado: { cep, logradouro, numero, complemento?, bairro, cidade, uf },
+//           telefone, nome, cpf, email, trial? }
+//   (`endereco` em linha única é MONTADO aqui a partir de enderecoDetalhado —
+//    o que vier no corpo é ignorado — e é ele que entra no hash, como antes.
+//    O Asaas exige endereço completo + telefone no cliente do checkout.)
 //   (trial: true = contrato com a cláusula do teste grátis com cartão)
 //   → cria users/{ownerUid}/contracts/{id} com status "pending_payment",
 //     carimba aceite eletrônico (data/hora, IP, user-agent, hash) e devolve
@@ -40,6 +47,16 @@ function contractHash(input: Parameters<typeof canonicalContractPayload>[0]): st
 //     contrato" na tela de retorno / no paywall.
 //
 // Autenticado. O POST é SÓ O DONO (só ele contrata). Conta cortesia não assina.
+
+const ADDRESS_ERROR: Record<ContractAddressError, string> = {
+  cep: "Informe um CEP válido (8 dígitos).",
+  logradouro: "Informe o logradouro (rua/avenida) da empresa.",
+  numero: "Informe o número do endereço.",
+  bairro: "Informe o bairro.",
+  cidade: "Informe a cidade.",
+  uf: "Informe a UF (sigla do estado, ex.: SP).",
+  telefone: "Informe um telefone válido com DDD (fixo ou celular).",
+};
 
 function trimField(v: unknown, max: number): string {
   return String(v ?? "").trim().slice(0, max);
@@ -94,7 +111,6 @@ export async function POST(request: Request) {
   }
 
   const razaoSocial = trimField(body.razaoSocial, CONTRACT_LIMITS.razaoSocial);
-  const endereco = trimField(body.endereco, CONTRACT_LIMITS.endereco);
   const nome = trimField(body.nome, CONTRACT_LIMITS.nome);
   const cnpj = maskCnpj(String(body.cnpj ?? ""));
   const cpf = maskCpf(String(body.cpf ?? ""));
@@ -110,9 +126,11 @@ export async function POST(request: Request) {
   if (!isTaxRegime(regimeTributario)) {
     return NextResponse.json({ error: "Selecione o regime tributário." }, { status: 400 });
   }
-  if (!endereco) {
-    return NextResponse.json({ error: "Informe o endereço da empresa." }, { status: 400 });
+  const contato = parseContratanteContato(body.enderecoDetalhado, body.telefone);
+  if (!contato.ok) {
+    return NextResponse.json({ error: ADDRESS_ERROR[contato.field] }, { status: 400 });
   }
+  const { endereco, enderecoDetalhado, telefone } = contato;
   if (!nome) {
     return NextResponse.json({ error: "Informe o nome do responsável." }, { status: 400 });
   }
@@ -148,7 +166,9 @@ export async function POST(request: Request) {
   }
 
   const now = Date.now();
-  const contratante = { razaoSocial, cnpj, regimeTributario, endereco } as const;
+  // enderecoDetalhado/telefone não entram no hash (canonicalContractPayload só
+  // lê os 4 campos de sempre) — o endereço entra pela linha montada.
+  const contratante = { razaoSocial, cnpj, regimeTributario, endereco, enderecoDetalhado, telefone } as const;
   const signatario = { nome, cpf, email } as const;
   // Caminho do teste grátis com cartão: o contrato aceito traz a cláusula do
   // teste (2.4/2.5) e o checkout só cria o teste com um contrato desses.

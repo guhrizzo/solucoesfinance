@@ -12,6 +12,7 @@
 // usada pra gerar o hash SHA-256 que identifica a versão aceita.
 
 import type { PlanId } from "./billingPlans";
+import { UFS } from "./compras/types";
 
 // ─── Regime tributário (só registro cadastral — não muda cláusula nem preço) ──
 
@@ -48,6 +49,12 @@ export const CONTRACT_LIMITS = {
   razaoSocial: 160,
   endereco: 240,
   nome: 120,
+  // Endereço estruturado (o Asaas exige endereço completo + telefone no cliente).
+  logradouro: 120,
+  numero: 10,
+  complemento: 60,
+  bairro: 60,
+  cidade: 60,
 } as const;
 
 // ─── Tipos do documento ─────────────────────────────────────────────────────
@@ -59,8 +66,28 @@ export interface ContractContratante {
   /** Guardado já mascarado: "00.000.000/0000-00". */
   cnpj: string;
   regimeTributario: TaxRegime;
-  /** Endereço em linha única, texto livre. */
+  /**
+   * Endereço em linha única. Desde 2026-12 é montado a partir de
+   * `enderecoDetalhado` (formatEnderecoLinha); contratos antigos têm texto livre.
+   * É ESTA string que entra no hash canônico.
+   */
   endereco: string;
+  /** Endereço estruturado (ausente em contratos antigos). Não entra no hash. */
+  enderecoDetalhado?: ContractEnderecoDetalhado;
+  /** Telefone da empresa, mascarado "(00) 00000-0000". Ausente em contratos antigos. Não entra no hash. */
+  telefone?: string;
+}
+
+export interface ContractEnderecoDetalhado {
+  /** Mascarado "00000-000". */
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  /** Sigla em maiúsculas ("SP"). */
+  uf: string;
 }
 
 export interface ContractSignatario {
@@ -132,6 +159,87 @@ export function maskCpf(raw: string): string {
     .replace(/^(\d{3})(\d)/, "$1.$2")
     .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
     .replace(/\.(\d{3})(\d)/, ".$1-$2");
+}
+
+/** "00000-000" progressivo enquanto digita. */
+export function maskCep(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
+/** "(00) 0000-0000" (fixo) ou "(00) 00000-0000" (celular), progressivo. */
+export function maskPhone(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+/** Telefone brasileiro com DDD: 10 dígitos (fixo) ou 11 começando em 9 (celular). */
+export function isValidPhone(value: string): boolean {
+  const d = value.replace(/\D/g, "");
+  if (!/^[1-9]{2}/.test(d)) return false;
+  if (d.length === 10) return true;
+  return d.length === 11 && d[2] === "9";
+}
+
+export function isUf(value: string): boolean {
+  return (UFS as readonly string[]).includes(value.trim().toUpperCase());
+}
+
+/** Linha única do endereço que vai no texto do contrato (e no hash). */
+export function formatEnderecoLinha(a: ContractEnderecoDetalhado): string {
+  const comp = a.complemento.trim() ? `, ${a.complemento.trim()}` : "";
+  return (
+    `${a.logradouro.trim()}, ${a.numero.trim()}${comp} - ${a.bairro.trim()}, ` +
+    `${a.cidade.trim()}/${a.uf.trim().toUpperCase()}, CEP ${maskCep(a.cep)}`
+  );
+}
+
+export type ContractAddressError =
+  | "cep"
+  | "logradouro"
+  | "numero"
+  | "bairro"
+  | "cidade"
+  | "uf"
+  | "telefone";
+
+/**
+ * Saneia + valida o endereço estruturado e o telefone vindos do formulário.
+ * Usada no servidor (fonte da verdade) — o client usa as mesmas regras.
+ */
+export function parseContratanteContato(
+  rawEndereco: unknown,
+  rawTelefone: unknown
+):
+  | { ok: true; enderecoDetalhado: ContractEnderecoDetalhado; telefone: string; endereco: string }
+  | { ok: false; field: ContractAddressError } {
+  const a = (rawEndereco && typeof rawEndereco === "object" ? rawEndereco : {}) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+  const cep = maskCep(String(a.cep ?? ""));
+  const enderecoDetalhado: ContractEnderecoDetalhado = {
+    cep,
+    logradouro: str(a.logradouro, CONTRACT_LIMITS.logradouro),
+    numero: str(a.numero, CONTRACT_LIMITS.numero),
+    complemento: str(a.complemento, CONTRACT_LIMITS.complemento),
+    bairro: str(a.bairro, CONTRACT_LIMITS.bairro),
+    cidade: str(a.cidade, CONTRACT_LIMITS.cidade),
+    uf: str(a.uf, 2).toUpperCase(),
+  };
+  const telefone = maskPhone(String(rawTelefone ?? ""));
+
+  if (cep.replace(/\D/g, "").length !== 8) return { ok: false, field: "cep" };
+  if (enderecoDetalhado.logradouro.length < 2) return { ok: false, field: "logradouro" };
+  if (!enderecoDetalhado.numero) return { ok: false, field: "numero" };
+  if (enderecoDetalhado.bairro.length < 2) return { ok: false, field: "bairro" };
+  if (enderecoDetalhado.cidade.length < 2) return { ok: false, field: "cidade" };
+  if (!isUf(enderecoDetalhado.uf)) return { ok: false, field: "uf" };
+  if (!isValidPhone(telefone)) return { ok: false, field: "telefone" };
+
+  return { ok: true, enderecoDetalhado, telefone, endereco: formatEnderecoLinha(enderecoDetalhado) };
 }
 
 // ─── Validação com dígito verificador ───────────────────────────────────────
