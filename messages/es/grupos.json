@@ -21,6 +21,19 @@
     "close": "Cerrar",
     "saveError": "No se pudo guardar tu respuesta. Inténtalo de nuevo."
   },
+  "countStep": {
+    "question": "¿Cuántos CNPJ van a usar NexusFi?",
+    "hint": "Cuenta esta empresa y las demás que administras. Con el mismo login cambias entre ellas, y cada CNPJ tiene su propia suscripción.",
+    "less": "Un CNPJ menos",
+    "more": "Un CNPJ más",
+    "onlyThis": "Solo esta empresa",
+    "mainPlus": "Esta empresa + {extra, plural, one {# otra} other {# otras}}",
+    "billingNote": "Ahora activas la prueba de la empresa principal. Las demás empresas quedan registradas y cada una activa su propia suscripción en Configuración > Empresas, en total {count} suscripciones.",
+    "continue": "Continuar",
+    "addTitle": "Registra {count, plural, one {la otra empresa} other {las otras # empresas}}",
+    "addSub": "La empresa principal es esta cuenta. Indica los CNPJ adicionales; luego eliges el plan de la principal.",
+    "saveError": "No pudimos guardar tu respuesta. Inténtalo de nuevo."
+  },
   "tab": {
     "title": "Empresas del grupo",
     "subtitle": "Registra otros CNPJ y alterna entre ellos con el mismo inicio de sesión. Cada empresa tiene suscripción y facturación propias, y el acceso solo se libera tras confirmar el pago.",

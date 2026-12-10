@@ -28,11 +28,15 @@ interface Props {
   onCancel?: () => void;
   /** Quantas empresas ainda cabem no grupo (limite − ativas). */
   remaining?: number;
+  /** Quantas linhas em branco abrir já de início (padrão 1, máx. 10). */
+  initialRows?: number;
 }
 
-export default function AddCompaniesForm({ onCreated, onCancel, remaining }: Props) {
+export default function AddCompaniesForm({ onCreated, onCancel, remaining, initialRows = 1 }: Props) {
   const t = useTranslations("grupos.tab");
-  const [rows, setRows] = useState<Row[]>(() => [emptyRow()]);
+  const [rows, setRows] = useState<Row[]>(() =>
+    Array.from({ length: Math.max(1, Math.min(10, initialRows)) }, emptyRow)
+  );
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 

@@ -21,6 +21,19 @@
     "close": "Fechar",
     "saveError": "Não foi possível salvar sua resposta. Tente de novo."
   },
+  "countStep": {
+    "question": "Quantos CNPJs vão usar a NexusFi?",
+    "hint": "Conte esta empresa e as outras que você administra. Com o mesmo login você alterna entre elas, e cada CNPJ tem a própria assinatura.",
+    "less": "Menos um CNPJ",
+    "more": "Mais um CNPJ",
+    "onlyThis": "Só esta empresa",
+    "mainPlus": "Esta empresa + {extra, plural, one {# outra} other {# outras}}",
+    "billingNote": "Agora você ativa o teste da empresa principal. As outras empresas ficam cadastradas e cada uma ativa a própria assinatura em Configurações > Empresas, totalizando {count} assinaturas.",
+    "continue": "Continuar",
+    "addTitle": "Cadastre {count, plural, one {a outra empresa} other {as outras # empresas}}",
+    "addSub": "A empresa principal é esta conta. Informe os CNPJs adicionais; depois você escolhe o plano da principal.",
+    "saveError": "Não foi possível salvar sua resposta. Tente de novo."
+  },
   "tab": {
     "title": "Empresas do grupo",
     "subtitle": "Cadastre outros CNPJs e alterne entre eles com o mesmo login. Cada empresa tem assinatura e cobrança próprias e só libera o acesso depois do pagamento confirmado.",

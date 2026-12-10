@@ -21,6 +21,19 @@
     "close": "Close",
     "saveError": "Could not save your answer. Please try again."
   },
+  "countStep": {
+    "question": "How many CNPJs will use NexusFi?",
+    "hint": "Count this company and any others you manage. You switch between them with the same login, and each CNPJ has its own subscription.",
+    "less": "One fewer CNPJ",
+    "more": "One more CNPJ",
+    "onlyThis": "Just this company",
+    "mainPlus": "This company + {extra, plural, one {# other} other {# others}}",
+    "billingNote": "You're now starting the trial for the main company. The other companies are registered and each one activates its own subscription in Settings > Companies, for a total of {count} subscriptions.",
+    "continue": "Continue",
+    "addTitle": "Register {count, plural, one {the other company} other {the other # companies}}",
+    "addSub": "The main company is this account. Enter the additional CNPJs; then you'll choose the main company's plan.",
+    "saveError": "We couldn't save your answer. Please try again."
+  },
   "tab": {
     "title": "Group companies",
     "subtitle": "Register other CNPJs and switch between them with the same login. Each company has its own subscription and billing, and access is only granted after payment is confirmed.",
