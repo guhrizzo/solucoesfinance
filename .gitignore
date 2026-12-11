@@ -56,3 +56,8 @@ dev-server.log
 
 # respostas da certificação C6 (contêm token)
 scripts/c6/out/
+
+# certificados mTLS de bancos (C6, Inter...) nunca entram no repo
+*.crt
+*.key
+certs/
